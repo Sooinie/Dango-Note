@@ -1,0 +1,2262 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1c2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="糰子筆記">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<title>糰子筆記</title>
+<meta name="claude:search" content="一個可離線使用的個人筆記 App，深色可愛配色。可以用 [[標題]] 連到其他筆記，閱讀時右下角有懸浮目錄按鈕，選取文字可加上點一下就浮出的註解，也支援待辦清單和表格。類似 Obsidian、HackMD 的輕量筆記軟體。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root {
+  /* 版面：左側筆記清單，右側閱讀或編輯。手機上改成單欄，清單與筆記來回切換。 */
+  /* 夜間：藍紫灰底、不用純黑，文字是柔和的淡紫白，降低刺眼感 */
+  --bg: #1b1c2a;
+  --surface: #242638;
+  --surface-2: #2e3148;
+  --line: #3d405e;
+  --fg: #e8e5f2;
+  --muted: #a3a5c3;
+  --accent: #f4aec4;
+  --accent-fg: #2a1a24;
+  --mint: #8fd9c0;
+  --note: #f3d58a;
+  --note-soft: rgba(243, 213, 138, 0.16);
+  --danger: #f29a9a;
+  --code: #1f2133;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  --scrim: rgba(10, 10, 20, 0.6);
+  --font-display: "Huninn", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Consolas, monospace;
+  --topbar-h: 56px;
+  --fs: 17px;
+  color-scheme: dark;
+}
+/* 暖燈：偏棕黃的暗色，少藍光，適合睡前 */
+:root[data-skin="warm"] {
+  --bg: #221d1a;
+  --surface: #2b2521;
+  --surface-2: #362e28;
+  --line: #4c4037;
+  --fg: #ecdfd0;
+  --muted: #b5a493;
+  --accent: #f0b27a;
+  --accent-fg: #2b190b;
+  --mint: #aed19b;
+  --note: #f0cf86;
+  --note-soft: rgba(240, 207, 134, 0.16);
+  --danger: #ea9484;
+  --code: #1d1916;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+  --scrim: rgba(15, 10, 6, 0.6);
+  color-scheme: dark;
+}
+/* 白天：淡紫白底 */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-skin]) {
+    --bg: #f5f3fb;
+    --surface: #ffffff;
+    --surface-2: #ece9f6;
+    --line: #d9d5ea;
+    --fg: #2b2940;
+    --muted: #66648a;
+    --accent: #c2477a;
+    --accent-fg: #ffffff;
+    --mint: #1f7f68;
+    --note: #c98a00;
+    --note-soft: rgba(201, 138, 0, 0.16);
+    --danger: #c23b3b;
+    --code: #eeebf8;
+    --shadow: 0 8px 28px rgba(60, 50, 110, 0.16);
+    --scrim: rgba(40, 36, 70, 0.4);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"]:not([data-skin]),
+:root[data-skin="day"] {
+  --bg: #f5f3fb;
+  --surface: #ffffff;
+  --surface-2: #ece9f6;
+  --line: #d9d5ea;
+  --fg: #2b2940;
+  --muted: #66648a;
+  --accent: #c2477a;
+  --accent-fg: #ffffff;
+  --mint: #1f7f68;
+  --note: #c98a00;
+  --note-soft: rgba(201, 138, 0, 0.16);
+  --danger: #c23b3b;
+  --code: #eeebf8;
+  --shadow: 0 8px 28px rgba(60, 50, 110, 0.16);
+  --scrim: rgba(40, 36, 70, 0.4);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.6 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--bg);
+}
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--muted); }
+
+/* ---------- 版面 ---------- */
+.app {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  padding-block: 16px 96px;
+}
+.side {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  overflow: hidden;
+}
+.side-head { display: flex; align-items: center; gap: 10px; padding: 16px 16px 8px; }
+.brand { font-family: var(--font-display); font-size: 1.35rem; line-height: 1.2; }
+.mascot { width: 40px; height: 40px; flex: none; }
+.side-tools { padding: 8px 16px 12px; display: grid; gap: 10px; }
+.search {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 999px;
+  padding: 0.55rem 1rem;
+}
+.search::placeholder, .title-input::placeholder, .field::placeholder { color: var(--muted); }
+.list { list-style: none; margin: 0; padding: 0 8px 8px; overflow-y: auto; flex: 1; display: grid; gap: 4px; align-content: start; }
+.item {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: none;
+}
+.item:hover { background: var(--surface-2); }
+.item[aria-current="true"] { background: var(--surface-2); border-color: var(--line); }
+.it-title { font-family: var(--font-display); font-size: 1.05rem; overflow-wrap: anywhere; }
+.it-snip { color: var(--muted); font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.it-date { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.none { padding: 16px 12px; color: var(--muted); font-size: 0.9rem; }
+.side-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+
+.main { min-width: 0; }
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--topbar-h);
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 6;
+  background: var(--bg);
+}
+.spacer { flex: 1; min-width: 0; }
+.topbar { gap: 8px; }
+.topbar .chip { padding: 0.3rem 0.7rem; }
+.back { display: none; }
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg button { border: 0; background: none; border-radius: 999px; padding: 0.35rem 0.85rem; color: var(--muted); }
+.seg button[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); }
+
+.btn { border: 0; border-radius: 999px; padding: 0.6rem 1.15rem; background: var(--surface-2); }
+.btn:hover { filter: brightness(1.08); }
+.btn.primary { background: var(--accent); color: var(--accent-fg); font-weight: 500; }
+.btn.danger { color: var(--danger); }
+.chip, .btn, .seg button { white-space: nowrap; }
+.chip:disabled { opacity: 0.4; cursor: default; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 0.3rem 0.85rem; font-size: 0.875rem; text-decoration: none; display: inline-block; }
+.side .chip { background: var(--bg); }
+
+.title-input {
+  width: 100%;
+  border: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  line-height: 1.35;
+  padding: 0.4rem 0 0.1rem;
+  text-wrap: balance;
+}
+.meta { color: var(--muted); font-size: 0.8125rem; padding-bottom: 8px; font-variant-numeric: tabular-nums; }
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 0 10px;
+  position: sticky;
+  top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+  z-index: 5;
+  background: var(--bg);
+  scrollbar-width: none;
+}
+.toolbar::-webkit-scrollbar { display: none; }
+.toolbar .chip { flex: none; white-space: nowrap; }
+.toolbar .chip:hover { border-color: var(--accent); }
+
+.editor {
+  display: block;
+  width: 100%;
+  min-height: 55dvh;
+  resize: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 16px;
+  line-height: 1.85;
+  font-size: var(--fs);
+  overflow: hidden;
+}
+
+/* ---------- 閱讀 ---------- */
+.reader { font-size: var(--fs); line-height: 1.95; max-width: 42rem; overflow-wrap: anywhere; }
+.reader h1, .reader h2, .reader h3, .reader h4 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.45;
+  text-wrap: balance;
+  scroll-margin-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 12px);
+}
+.reader h1 { font-size: 1.7rem; margin: 1.6em 0 0.4em; }
+.reader h2 { font-size: 1.45rem; margin: 1.6em 0 0.4em; }
+.reader h3 { font-size: 1.2rem; margin: 1.4em 0 0.3em; color: var(--accent); }
+.reader h4 { font-size: 1.05rem; margin: 1.2em 0 0.3em; color: var(--muted); }
+.reader p { margin: 0.7em 0; }
+.reader ul, .reader ol { padding-left: 1.5em; margin: 0.6em 0; }
+.reader li { margin: 0.15em 0; }
+.reader li.task { list-style: none; margin-left: -1.4em; }
+.reader strong { font-weight: 700; }
+.reader a { color: var(--mint); }
+a.wl { color: var(--mint); text-decoration: none; border-bottom: 1.5px solid var(--mint); }
+a.wl.missing { border-bottom-style: dashed; opacity: 0.8; }
+.an {
+  cursor: pointer;
+  border-bottom: 2px dotted var(--note);
+  background: linear-gradient(transparent 60%, var(--note-soft) 0);
+}
+.an[aria-expanded="true"] { background: var(--note-soft); }
+.reader code { font-family: var(--font-mono); background: var(--code); padding: 0.1em 0.4em; border-radius: 6px; font-size: 0.9em; }
+.reader pre { background: var(--code); border-radius: 16px; padding: 14px 16px; overflow-x: auto; line-height: 1.6; }
+.reader pre code { padding: 0; background: none; }
+.reader blockquote { margin: 0.9em 0; padding: 0.5em 1.1em; background: var(--surface); border-radius: 16px; color: var(--muted); }
+.reader hr { border: 0; border-top: 2px dotted var(--line); margin: 1.6em 0; }
+.tw { margin: 1em 0; }
+.tbtn { display: block; margin: 0 0 6px auto; font-size: 0.8125rem; padding: 0.2rem 0.7rem; }
+.ts { overflow-x: auto; border-radius: 12px; }
+.reader table { border-collapse: collapse; min-width: 100%; font-size: 0.92em; line-height: 1.65; }
+.reader th, .reader td { padding: 0.5em 0.8em; border: 1px solid var(--line); text-align: left; vertical-align: top; min-width: 5em; }
+.reader th { background: var(--surface-2); font-weight: 500; }
+.reader .a-c { text-align: center; }
+.reader .a-r { text-align: right; }
+.nimg { display: block; max-width: 100%; height: auto; min-height: 2rem; margin: 0.8em 0; border-radius: 14px; background: var(--surface); cursor: zoom-in; }
+.imgmiss { color: var(--muted); font-size: 0.9em; }
+.cb {
+  width: 1.2em; height: 1.2em; padding: 0; margin-right: 0.5em;
+  border: 2px solid var(--muted); border-radius: 7px; background: none;
+  vertical-align: -0.2em; position: relative;
+}
+.cb[aria-checked="true"] { background: var(--mint); border-color: var(--mint); }
+.cb[aria-checked="true"]::after {
+  content: ""; position: absolute; left: 28%; top: 6%; width: 28%; height: 56%;
+  border: solid var(--bg); border-width: 0 2.5px 2.5px 0; transform: rotate(40deg);
+}
+li.done .tx { color: var(--muted); text-decoration: line-through; }
+
+.backlinks { max-width: 42rem; margin-top: 2.4rem; padding-top: 1rem; border-top: 2px dotted var(--line); }
+.backlinks h3 { font-family: var(--font-display); font-weight: 400; font-size: 1rem; color: var(--muted); margin: 0 0 0.6rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.empty { text-align: center; padding: 14vh 16px 0; color: var(--muted); }
+.empty .mascot { width: 96px; height: 96px; }
+.empty p { margin: 0.8rem 0 0; }
+
+/* ---------- 浮動元件 ---------- */
+.fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 0; border-radius: 999px;
+  padding: 0.75rem 1.2rem;
+  background: var(--accent); color: var(--accent-fg);
+  font-weight: 500;
+  box-shadow: var(--shadow);
+}
+.toc {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  width: min(320px, calc(100vw - 32px));
+  max-height: min(60dvh, 480px);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 10px;
+  box-shadow: var(--shadow);
+}
+.toc h3 { font-family: var(--font-display); font-weight: 400; font-size: 0.9rem; color: var(--muted); margin: 6px 10px 6px; }
+.toc button { display: block; width: 100%; text-align: left; border: 0; background: none; border-radius: 12px; padding: 0.5rem 0.7rem; line-height: 1.45; overflow-wrap: anywhere; }
+.toc button:hover { background: var(--surface-2); }
+.toc .l2 { padding-left: 1.4rem; font-size: 0.95rem; }
+.toc .l3, .toc .l4 { padding-left: 2.1rem; font-size: 0.9rem; color: var(--muted); }
+
+.pop {
+  position: fixed; z-index: 40; max-width: min(280px, calc(100vw - 24px));
+  background: var(--surface-2); color: var(--fg);
+  border: 1px solid var(--note); border-radius: 14px;
+  padding: 10px 14px; font-size: 0.95rem; line-height: 1.65;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  box-shadow: var(--shadow);
+}
+.scrim {
+  position: fixed; inset: 0; z-index: 50;
+  background: var(--scrim);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.sheet {
+  width: min(520px, 100%);
+  max-height: 88dvh; overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 26px 26px 0 0;
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+.sheet h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; margin: 0 0 12px; }
+.sheet p { margin: 0 0 12px; }
+.sheet-body { display: grid; gap: 12px; }
+.sheet-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.field { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 14px; padding: 0.65rem 0.9rem; }
+textarea.field { line-height: 1.6; resize: vertical; }
+.rows { display: grid; gap: 4px; max-height: 40dvh; overflow-y: auto; }
+.row { text-align: left; border: 0; background: none; border-radius: 12px; padding: 0.6rem 0.8rem; overflow-wrap: anywhere; }
+.row:hover { background: var(--surface-2); }
+.stack { display: grid; gap: 8px; }
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  z-index: 60; max-width: calc(100vw - 32px);
+  background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 999px; padding: 0.55rem 1.1rem; box-shadow: var(--shadow); text-align: center;
+}
+
+/* ---------- 手機：單欄 ---------- */
+@media (max-width: 859px) {
+  .app { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 0 96px; }
+  .side { position: static; max-height: none; border: 0; background: none; border-radius: 0; overflow: visible; }
+  .side-head { padding: 20px 0 8px; }
+  .side-tools { padding: 8px 0 12px; }
+  .list { padding: 0; overflow: visible; gap: 8px; }
+  .item { background: var(--surface); border-color: var(--line); }
+  .side-foot { padding: 16px 0; border-top: 0; }
+  .side .chip { background: var(--surface); }
+  .app[data-view="list"] .main { display: none; }
+  .app[data-view="note"] .side { display: none; }
+  .back { display: inline-flex; }
+  .title-input { font-size: 1.55rem; }
+}
+@media (max-width: 380px) { .topbar .js-skin { display: none; } }
+@media (min-width: 860px) {
+  .scrim { align-items: center; }
+  .sheet { border-radius: 26px; }
+}
+/* ---------- 表格編輯器 ---------- */
+.tedit {
+  position: fixed; inset: 0; z-index: 45; background: var(--bg);
+  display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.te-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: var(--topbar-h); flex: none; }
+.te-title { font-family: var(--font-display); font-size: 1.15rem; }
+.te-tools { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; flex: none; scrollbar-width: none; }
+.te-tools::-webkit-scrollbar { display: none; }
+.te-tools .chip { flex: none; }
+.te-tools .chip.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.te-hint { min-height: 1.5em; color: var(--muted); font-size: 0.875rem; padding-bottom: 8px; flex: none; }
+.te-scroll { flex: 1; overflow: auto; padding-bottom: 32px; }
+.te-scroll table { border-collapse: collapse; }
+.te-scroll td { border: 1px solid var(--line); padding: 0; vertical-align: top; min-width: 7.5em; background: var(--surface); }
+.te-scroll td.h { background: var(--surface-2); }
+.te-scroll td.sel { background: var(--note-soft); outline: 2px solid var(--note); outline-offset: -2px; }
+.te-scroll td.act { outline: 2px solid var(--accent); outline-offset: -2px; }
+.te-scroll textarea { display: block; width: 100%; min-height: 2.7em; border: 0; background: none; resize: none; padding: 0.5em 0.6em; line-height: 1.5; overflow: hidden; font-size: 1rem; }
+input[type=range] { accent-color: var(--accent); width: 100%; }
+.lightbox { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, 0.88); display: flex; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; }
+.lightbox img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="dango" viewBox="0 0 64 64">
+    <path d="M32 14c0-6 4-9 10-9 0 6-4 10-10 9z" fill="#8fd9c0"/>
+    <path d="M32 15v6" stroke="#6fbfa5" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="32" cy="38" rx="23" ry="20" fill="#fbd9c9" stroke="#e3b29d" stroke-width="2"/>
+    <circle cx="24" cy="37" r="2.6" fill="#3a2f3f"/>
+    <circle cx="40" cy="37" r="2.6" fill="#3a2f3f"/>
+    <ellipse cx="18" cy="43.5" rx="4" ry="2.6" fill="#f4a6b8" opacity="0.75"/>
+    <ellipse cx="46" cy="43.5" rx="4" ry="2.6" fill="#f4a6b8" opacity="0.75"/>
+    <path d="M29 43q3 3.2 6 0" stroke="#3a2f3f" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<div class="app" id="app" data-view="list">
+  <aside class="side" aria-label="筆記清單">
+    <div class="side-head">
+      <svg class="mascot" aria-hidden="true"><use href="#dango"/></svg>
+      <div class="brand">糰子筆記</div>
+    </div>
+    <div class="side-tools">
+      <button class="btn primary" id="btnNew" type="button">新增筆記</button>
+      <input class="search" id="search" type="search" placeholder="搜尋標題或內容" aria-label="搜尋筆記">
+    </div>
+    <ul class="list" id="list"></ul>
+    <div class="side-foot">
+      <button class="chip js-skin" type="button" title="切換配色"></button>
+      <button class="chip" id="btnSync" type="button">同步：未開啟</button>
+      <button class="chip" id="btnBackup" type="button">備份與匯入</button>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <header class="topbar">
+      <button class="chip back" id="btnBack" type="button" aria-label="回到筆記清單">‹ 清單</button>
+      <div class="seg" role="tablist" aria-label="模式">
+        <button id="segRead" type="button" role="tab">閱讀</button>
+        <button id="segEdit" type="button" role="tab">編輯</button>
+      </div>
+      <span class="spacer"></span>
+      <button class="chip js-skin" type="button" title="切換配色"></button>
+      <button class="chip" id="btnMore" type="button">更多</button>
+    </header>
+
+    <div class="empty" id="emptyState">
+      <svg class="mascot" aria-hidden="true"><use href="#dango"/></svg>
+      <p>選一篇筆記開始，或新增一篇。</p>
+    </div>
+
+    <div id="noteWrap" hidden>
+      <input class="title-input" id="titleInput" type="text" placeholder="筆記標題" maxlength="80" autocomplete="off">
+      <div class="meta" id="metaLine"></div>
+      <div class="toolbar" id="toolbar" role="toolbar" aria-label="編輯工具" hidden>
+        <button class="chip" type="button" data-act="undo" aria-label="上一步" disabled>↶ 上一步</button>
+        <button class="chip" type="button" data-act="redo" aria-label="下一步" disabled>下一步 ↷</button>
+        <button class="chip" type="button" data-act="h2">大標題</button>
+        <button class="chip" type="button" data-act="h3">小標題</button>
+        <button class="chip" type="button" data-act="bold">粗體</button>
+        <button class="chip" type="button" data-act="ul">清單</button>
+        <button class="chip" type="button" data-act="task">待辦</button>
+        <button class="chip" type="button" data-act="link">內部連結</button>
+        <button class="chip" type="button" data-act="note">註解</button>
+        <button class="chip" type="button" data-act="image">圖片</button>
+        <button class="chip" type="button" data-act="table">表格</button>
+        <button class="chip" type="button" data-act="hr">分隔線</button>
+      </div>
+      <input type="file" id="imgPick" accept="image/*" multiple hidden>
+      <textarea class="editor" id="editor" placeholder="開始寫……" spellcheck="false" hidden></textarea>
+      <article class="reader" id="reader"></article>
+      <section class="backlinks" id="backlinks" hidden></section>
+    </div>
+  </main>
+</div>
+
+<button class="fab" id="fab" type="button" aria-expanded="false" aria-controls="toc" hidden>
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h7"/></svg>
+  目錄
+</button>
+<nav class="toc" id="toc" aria-label="這篇的目錄" hidden></nav>
+<div class="pop" id="pop" role="tooltip" hidden></div>
+<div class="scrim" id="scrim" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h2 id="sheetTitle"></h2>
+    <div class="sheet-body" id="sheetBody"></div>
+    <div class="sheet-actions" id="sheetActions"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+'use strict';
+
+/* TABLE:BEGIN — 表格資料模型（可合併儲存格），不依賴畫面。
+   格式：{ hd: 1, rows: [[{t, cs, rs, a}, null, ...], ...] }
+   cs / rs 是橫向、縱向佔幾格；被合併蓋住的位置是 null。 */
+const T = (() => {
+  const cell = t => ({ t: t || '', cs: 1, rs: 1 });
+  const clone = m => JSON.parse(JSON.stringify(m));
+  const dims = m => ({ R: m.rows.length, C: m.rows[0].length });
+  const sepRe = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+  const splitRow = r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+  const clampN = (x, hi) => { x = Math.floor(Number(x)); return x >= 1 ? Math.min(x, hi) : 1; };
+
+  function create(R, C) {
+    return { hd: 1, rows: Array.from({ length: R }, () => Array.from({ length: C }, () => cell())) };
+  }
+
+  /* 讓合併狀態一定自洽：多出來的 null 補成空格，被蓋住的格子清成 null，過大的範圍縮小 */
+  function repair(m) {
+    const { R, C } = dims(m);
+    const cov = Array.from({ length: R }, () => Array(C).fill(false));
+    for (let r = 0; r < R; r++) {
+      for (let c = 0; c < C; c++) {
+        if (cov[r][c]) { m.rows[r][c] = null; continue; }
+        let x = m.rows[r][c];
+        if (!x) { m.rows[r][c] = x = cell(); }
+        x.cs = Math.min(x.cs, C - c);
+        x.rs = Math.min(x.rs, R - r);
+        while (x.cs > 1 && cov[r][c + x.cs - 1]) x.cs--;
+        for (let again = true; again && x.rs > 1;) {
+          again = false;
+          for (let cc = c; cc < c + x.cs; cc++) if (cov[r + x.rs - 1][cc]) { again = true; }
+          if (again) x.rs--;
+        }
+        for (let rr = r; rr < r + x.rs; rr++) for (let cc = c; cc < c + x.cs; cc++) if (rr !== r || cc !== c) cov[rr][cc] = true;
+      }
+    }
+    return m;
+  }
+
+  function parse(txt) {
+    let d;
+    try { d = JSON.parse(txt); } catch (e) { return null; }
+    if (!d || !Array.isArray(d.rows) || !d.rows.length || d.rows.length > 400) return null;
+    const C = Math.max(...d.rows.map(r => (Array.isArray(r) ? r.length : 0)));
+    if (!C || C > 60) return null;
+    const rows = d.rows.map(r => {
+      const src = Array.isArray(r) ? r : [];
+      return Array.from({ length: C }, (_, c) => {
+        if (c >= src.length) return cell();
+        const x = src[c];
+        if (x === null) return null;
+        if (!x || typeof x !== 'object') return cell(typeof x === 'string' ? x : '');
+        const o = { t: typeof x.t === 'string' ? x.t : '', cs: clampN(x.cs, C), rs: clampN(x.rs, d.rows.length) };
+        if (x.a === 'c' || x.a === 'r') o.a = x.a;
+        return o;
+      });
+    });
+    return repair({ hd: d.hd ? 1 : 0, rows });
+  }
+
+  function fromPipe(lines) {
+    const head = splitRow(lines[0]);
+    const al = splitRow(lines[1]).map(s => (/^:-+:$/.test(s) ? 'c' : /^-+:$/.test(s) ? 'r' : ''));
+    const C = head.length;
+    const rows = [head].concat(lines.slice(2).map(splitRow)).map(r => Array.from({ length: C }, (_, c) => {
+      const x = cell((r[c] || '').replace(/<br\s*\/?>/gi, '\n'));
+      if (al[c]) x.a = al[c];
+      return x;
+    }));
+    return { hd: 1, rows };
+  }
+
+  function ser(m) {
+    const rows = m.rows.map(r => JSON.stringify(r.map(x => {
+      if (!x) return null;
+      const o = { t: x.t };
+      if (x.cs > 1) o.cs = x.cs;
+      if (x.rs > 1) o.rs = x.rs;
+      if (x.a) o.a = x.a;
+      return o;
+    })));
+    return '```table\n{"hd":' + (m.hd ? 1 : 0) + ',"rows":[\n' + rows.join(',\n') + '\n]}\n```';
+  }
+
+  /* 文字游標所在的表格（```table 區塊，或一般的 | 表格 |） */
+  function findBlock(text, pos) {
+    const lines = text.split('\n');
+    const starts = [];
+    let off = 0;
+    for (const l of lines) { starts.push(off); off += l.length + 1; }
+    const endOf = k => starts[k] + lines[k].length;
+    let li = lines.length - 1;
+    for (let k = 0; k < lines.length; k++) if (pos <= endOf(k)) { li = k; break; }
+    let i = 0;
+    while (i < lines.length) {
+      const l = lines[i];
+      const fm = l.match(/^\s*```\s*(\w*)/);
+      if (fm) {
+        let j = i + 1;
+        while (j < lines.length && !/^\s*```/.test(lines[j])) j++;
+        const last = Math.min(j, lines.length - 1);
+        if (li >= i && li <= last) {
+          if (fm[1] !== 'table') return null;
+          const model = parse(lines.slice(i + 1, j).join('\n'));
+          return model ? { start: starts[i], end: endOf(last), model } : { invalid: true };
+        }
+        i = j + 1;
+        continue;
+      }
+      if (l.includes('|') && i + 1 < lines.length && sepRe.test(lines[i + 1]) && lines[i + 1].includes('-')) {
+        let j = i + 2;
+        while (j < lines.length && lines[j].includes('|') && lines[j].trim() !== '') j++;
+        if (li >= i && li < j) return { start: starts[i], end: endOf(j - 1), model: fromPipe(lines.slice(i, j)) };
+        i = j;
+        continue;
+      }
+      i++;
+    }
+    return null;
+  }
+
+  function html(m, inl) {
+    let h = '<div class="tw"><div class="ts"><table>';
+    m.rows.forEach((row, r) => {
+      const tag = m.hd && r === 0 ? 'th' : 'td';
+      h += '<tr>';
+      row.forEach(x => {
+        if (!x) return;
+        h += '<' + tag + (x.cs > 1 ? ' colspan="' + x.cs + '"' : '') + (x.rs > 1 ? ' rowspan="' + x.rs + '"' : '') +
+          (x.a === 'c' ? ' class="a-c"' : x.a === 'r' ? ' class="a-r"' : '') + '>' + inl(x.t).replace(/\n/g, '<br>') + '</' + tag + '>';
+      });
+      h += '</tr>';
+    });
+    return h + '</table></div></div>';
+  }
+
+  /* 某一格被哪個合併格蓋住，回傳那個合併格的左上角座標 */
+  function owner(m, r, c) {
+    if (m.rows[r][c]) return [r, c];
+    for (let rr = r; rr >= 0; rr--) {
+      for (let cc = c; cc >= 0; cc--) {
+        const x = m.rows[rr][cc];
+        if (x && rr + x.rs > r && cc + x.cs > c) return [rr, cc];
+      }
+    }
+    return [r, c];
+  }
+
+  /* 選取範圍：把被切到一半的合併格整個包進來 */
+  function rect(m, r1, c1, r2, c2) {
+    let rc = { r1: Math.min(r1, r2), c1: Math.min(c1, c2), r2: Math.max(r1, r2), c2: Math.max(c1, c2) };
+    for (let again = true; again;) {
+      again = false;
+      m.rows.forEach((row, r) => row.forEach((x, c) => {
+        if (!x) return;
+        const d = r + x.rs - 1, e = c + x.cs - 1;
+        if (d < rc.r1 || r > rc.r2 || e < rc.c1 || c > rc.c2) return;
+        const n = { r1: Math.min(rc.r1, r), c1: Math.min(rc.c1, c), r2: Math.max(rc.r2, d), c2: Math.max(rc.c2, e) };
+        if (n.r1 !== rc.r1 || n.c1 !== rc.c1 || n.r2 !== rc.r2 || n.c2 !== rc.c2) { rc = n; again = true; }
+      }));
+    }
+    return rc;
+  }
+
+  function anchors(m, rc) {
+    const out = [];
+    m.rows.forEach((row, r) => row.forEach((x, c) => {
+      if (!x) return;
+      if (r + x.rs - 1 < rc.r1 || r > rc.r2 || c + x.cs - 1 < rc.c1 || c > rc.c2) return;
+      out.push([r, c]);
+    }));
+    return out;
+  }
+
+  function merge(m, r1, c1, r2, c2) {
+    const rc = rect(m, r1, c1, r2, c2);
+    const as = anchors(m, rc);
+    if (as.length < 2) return m;
+    const n = clone(m);
+    const texts = as.map(([r, c]) => n.rows[r][c].t).filter(t => t.trim() !== '');
+    const keepA = n.rows[rc.r1][rc.c1].a;
+    for (let r = rc.r1; r <= rc.r2; r++) for (let c = rc.c1; c <= rc.c2; c++) n.rows[r][c] = null;
+    const x = { t: texts.join('\n'), cs: rc.c2 - rc.c1 + 1, rs: rc.r2 - rc.r1 + 1 };
+    if (keepA) x.a = keepA;
+    n.rows[rc.r1][rc.c1] = x;
+    return n;
+  }
+
+  function unmerge(m, rc) {
+    const n = clone(m);
+    for (const [r, c] of anchors(n, rc)) {
+      const x = n.rows[r][c];
+      const cs = x.cs, rs = x.rs;
+      if (cs === 1 && rs === 1) continue;
+      x.cs = 1; x.rs = 1;
+      for (let rr = r; rr < r + rs; rr++) for (let cc = c; cc < c + cs; cc++) if (rr !== r || cc !== c) n.rows[rr][cc] = cell();
+    }
+    return n;
+  }
+
+  function setAlign(m, rc, a) {
+    const n = clone(m);
+    for (const [r, c] of anchors(n, rc)) { if (a) n.rows[r][c].a = a; else delete n.rows[r][c].a; }
+    return n;
+  }
+
+  function insertRow(m, at) {
+    const n = clone(m);
+    const { R, C } = dims(n);
+    const row = [];
+    const bumped = new Set();
+    for (let c = 0; c < C; c++) {
+      if (at > 0 && at < R) {
+        const [or, oc] = owner(n, at, c);
+        if (or < at) {
+          const k = or + ',' + oc;
+          if (!bumped.has(k)) { n.rows[or][oc].rs++; bumped.add(k); }
+          row.push(null);
+          continue;
+        }
+      }
+      row.push(cell());
+    }
+    n.rows.splice(at, 0, row);
+    return n;
+  }
+
+  function deleteRow(m, i) {
+    const n = clone(m);
+    const { R, C } = dims(n);
+    if (R <= 1) return n;
+    const dec = new Set();
+    for (let c = 0; c < C; c++) {
+      const x = n.rows[i][c];
+      if (x) {
+        if (x.rs > 1) n.rows[i + 1][c] = Object.assign({}, x, { rs: x.rs - 1 });
+      } else {
+        const [or, oc] = owner(n, i, c);
+        if (or < i) {
+          const k = or + ',' + oc;
+          if (!dec.has(k)) { n.rows[or][oc].rs--; dec.add(k); }
+        }
+      }
+    }
+    n.rows.splice(i, 1);
+    return n;
+  }
+
+  function transpose(m) {
+    const { R, C } = dims(m);
+    const rows = [];
+    for (let c = 0; c < C; c++) {
+      const row = [];
+      for (let r = 0; r < R; r++) { const x = m.rows[r][c]; row.push(x ? Object.assign({}, x, { cs: x.rs, rs: x.cs }) : null); }
+      rows.push(row);
+    }
+    return { hd: m.hd, rows };
+  }
+  const insertCol = (m, at) => transpose(insertRow(transpose(m), at));
+  const deleteCol = (m, i) => transpose(deleteRow(transpose(m), i));
+
+  return { create, parse, repair, ser, html, findBlock, owner, rect, anchors, merge, unmerge, setAlign, insertRow, deleteRow, insertCol, deleteCol, clone, dims };
+})();
+/* TABLE:END */
+
+/* ENGINE:BEGIN — Markdown 轉換（含 [[內部連結]] 與 [文字]^(註解)） */
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+function emph(s) {
+  return s
+    .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
+    .replace(/~~([^~\n]+?)~~/g, '<del>$1</del>');
+}
+
+function inline(src, ctx) {
+  const stash = [];
+  const keep = h => { stash.push(h); return '\u0000' + (stash.length - 1) + '\u0000'; };
+  let s = String(src);
+  s = s.replace(/`([^`\n]+)`/g, (m, c) => keep('<code>' + esc(c) + '</code>'));
+  s = s.replace(/!\[([^\[\]\n]*)\]\(img:([a-z0-9]+)\)/g, (m, alt, id) => keep('<img class="nimg" alt="' + esc(alt) + '" data-img="' + id + '">'));
+  s = s.replace(/\[\[([^\[\]\n]+?)\]\]/g, (m, t) => {
+    const title = t.trim();
+    const n = ctx.find(title);
+    return keep(n
+      ? '<a class="wl" href="#' + esc(n.id) + '">' + esc(title) + '</a>'
+      : '<a class="wl missing" href="#" data-new="' + esc(title) + '" title="還沒有這篇，點一下建立">' + esc(title) + '</a>');
+  });
+  s = s.replace(/\[([^\[\]\n]+)\]\^\(([^)]*)\)/g, (m, t, note) =>
+    keep('<span class="an" tabindex="0" role="button" aria-expanded="false" data-note="' + esc(note) + '">' + emph(esc(t)) + '</span>'));
+  s = s.replace(/\[([^\[\]\n]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, (m, t, u) =>
+    keep('<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + '</a>'));
+  s = emph(esc(s));
+  return s.replace(/\u0000(\d+)\u0000/g, (m, i) => stash[+i]);
+}
+
+function plain(t) {
+  return t.replace(/!\[[^\]\n]*\]\(img:[a-z0-9]+\)/g, '圖片').replace(/\[\[|\]\]/g, '').replace(/\[([^\]]*)\]\^\([^)]*\)/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*`~]/g, '').trim();
+}
+
+function render(md, ctx) {
+  const lines = String(md).replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  const toc = [];
+  const para = [];
+  let i = 0;
+  const flush = () => {
+    if (para.length) { out.push('<p>' + para.map(l => inline(l, ctx)).join('<br>') + '</p>'); para.length = 0; }
+  };
+  const sepRe = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+  const cells = r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+
+  while (i < lines.length) {
+    const line = lines[i];
+    let m;
+
+    if ((m = line.match(/^\s*```\s*(\w*)/))) {
+      flush();
+      const lang = m[1];
+      const buf = [];
+      i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) { buf.push(lines[i]); i++; }
+      i++;
+      const tm = lang === 'table' ? T.parse(buf.join('\n')) : null;
+      out.push(tm ? T.html(tm, t => inline(t, ctx)) : '<pre><code>' + esc(buf.join('\n')) + '</code></pre>');
+      continue;
+    }
+    if ((m = line.match(/^(#{1,4})\s+(.+?)\s*#*\s*$/))) {
+      flush();
+      const lv = m[1].length, id = 'h-' + i;
+      toc.push({ level: lv, text: plain(m[2]), id });
+      out.push('<h' + lv + ' id="' + id + '">' + inline(m[2], ctx) + '</h' + lv + '>');
+      i++;
+      continue;
+    }
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { flush(); out.push('<hr>'); i++; continue; }
+    if (/^\s*>/.test(line)) {
+      flush();
+      const buf = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) { buf.push(lines[i].replace(/^\s*>\s?/, '')); i++; }
+      out.push('<blockquote>' + buf.map(l => inline(l, ctx)).join('<br>') + '</blockquote>');
+      continue;
+    }
+    if (line.includes('|') && i + 1 < lines.length && sepRe.test(lines[i + 1]) && lines[i + 1].includes('-')) {
+      flush();
+      const head = cells(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') { rows.push(cells(lines[i])); i++; }
+      out.push('<div class="tw"><div class="ts"><table><thead><tr>' + head.map(c => '<th>' + inline(c, ctx) + '</th>').join('') + '</tr></thead><tbody>' +
+        rows.map(r => '<tr>' + head.map((_, k) => '<td>' + inline(r[k] || '', ctx) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div></div>');
+      continue;
+    }
+    if (/^(\s*)([-*+]|\d+[.)])\s+/.test(line)) {
+      flush();
+      const items = [];
+      while (i < lines.length && (m = lines[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/))) {
+        items.push({ depth: Math.floor(m[1].replace(/\t/g, '  ').length / 2), ordered: /\d/.test(m[2]), text: m[3], line: i });
+        i++;
+      }
+      let html = '', depth = -1;
+      const stack = [];
+      for (const it of items) {
+        const d = Math.min(it.depth, depth + 1);
+        if (d > depth) { const tag = it.ordered ? 'ol' : 'ul'; html += '<' + tag + '>'; stack.push(tag); depth = d; }
+        else { html += '</li>'; while (depth > d) { html += '</' + stack.pop() + '></li>'; depth--; } }
+        const t = it.text.match(/^\[( |x|X)\]\s+(.*)$/);
+        if (t) {
+          const done = t[1] !== ' ';
+          html += '<li class="task' + (done ? ' done' : '') + '"><button type="button" class="cb" role="checkbox" aria-checked="' + done + '" aria-label="切換完成" data-line="' + it.line + '"></button><span class="tx">' + inline(t[2], ctx) + '</span>';
+        } else {
+          html += '<li>' + inline(it.text, ctx);
+        }
+      }
+      html += '</li>';
+      while (depth > 0) { html += '</' + stack.pop() + '></li>'; depth--; }
+      html += '</' + stack.pop() + '>';
+      out.push(html);
+      continue;
+    }
+    if (line.trim() === '') { flush(); i++; continue; }
+    para.push(line);
+    i++;
+  }
+  flush();
+  return { html: out.join('\n'), toc };
+}
+/* ENGINE:END */
+
+/* ---------- 儲存：IndexedDB（筆記與圖片），失敗就退到 localStorage，再不行就只存在記憶體 ---------- */
+const Store = (() => {
+  const KEY = 'dango-notes-v1';
+  let mode = 'mem', db = null;
+  const memImg = new Map();
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+  const openIDB = () => new Promise((res, rej) => {
+    const r = indexedDB.open('dango', 2);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+      if (!d.objectStoreNames.contains('img')) d.createObjectStore('img');
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+    r.onblocked = () => rej(new Error('blocked'));
+  });
+  const idb = (type, fn, store = 'kv') => new Promise((res, rej) => {
+    const tx = db.transaction(store, type);
+    const req = fn(tx.objectStore(store));
+    tx.oncomplete = () => res(req && req.result);
+    tx.onerror = () => rej(tx.error);
+    tx.onabort = () => rej(tx.error);
+  });
+  return {
+    get mode() { return mode; },
+    async init() {
+      try {
+        db = await withTimeout(openIDB(), 1500);
+        mode = 'idb';
+        return (await idb('readonly', s => s.get(KEY))) || null;
+      } catch (e) {
+        try {
+          mode = 'ls';
+          const s = localStorage.getItem(KEY);
+          return s ? JSON.parse(s) : null;
+        } catch (e2) { mode = 'mem'; return null; }
+      }
+    },
+    async save(data) {
+      if (mode === 'idb') {
+        try { await idb('readwrite', s => s.put(data, KEY)); return; } catch (e) { mode = 'ls'; }
+      }
+      if (mode === 'ls') {
+        try { localStorage.setItem(KEY, JSON.stringify(data)); return; } catch (e) { mode = 'mem'; }
+      }
+    },
+    /* 設定類資料（例如同步設定） */
+    async kvGet(k) {
+      if (mode === 'idb') { try { const v = await idb('readonly', s => s.get(k)); return v === undefined ? null : v; } catch (e) { /* 退到 localStorage */ } }
+      try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : null; } catch (e) { return null; }
+    },
+    async kvPut(k, v) {
+      if (mode === 'idb') { try { await idb('readwrite', s => s.put(v, k)); return; } catch (e) { /* 退到 localStorage */ } }
+      try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 忽略 */ }
+    },
+    /* 圖片：存得進 IndexedDB 回傳 true；只能暫放記憶體回傳 false */
+    async imgPut(id, blob) {
+      if (mode === 'idb') {
+        try { await idb('readwrite', s => s.put(blob, id), 'img'); return true; } catch (e) { /* 退到記憶體 */ }
+      }
+      memImg.set(id, blob);
+      return false;
+    },
+    async imgGet(id) {
+      if (memImg.has(id)) return memImg.get(id);
+      if (mode === 'idb') {
+        try { return (await idb('readonly', s => s.get(id), 'img')) || null; } catch (e) { /* 忽略 */ }
+      }
+      return null;
+    }
+  };
+})();
+
+/* ---------- 狀態 ---------- */
+const $ = s => document.querySelector(s);
+const state = { notes: [], cur: null, mode: 'read', q: '', toc: [] };
+const app = $('#app'), main = $('#main'), listEl = $('#list'), ed = $('#editor'), reader = $('#reader');
+const titleInput = $('#titleInput'), metaLine = $('#metaLine'), toolbar = $('#toolbar');
+const fab = $('#fab'), tocEl = $('#toc'), pop = $('#pop');
+let renderedId = null;
+let closeTableEd = null;
+
+const getNote = id => state.notes.find(n => n.id === id) || null;
+const cur = () => getNote(state.cur);
+const findByTitle = t => { const k = t.trim().toLowerCase(); return state.notes.find(n => n.title.trim().toLowerCase() === k) || null; };
+const newId = () => 'n-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
+const p2 = n => String(n).padStart(2, '0');
+const fmt = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+const snip = b => plain(b.replace(/```table[\s\S]*?```/g, ' ').replace(/^[#>\-|\s]+/gm, ' ')).replace(/\s+/g, ' ').slice(0, 60);
+
+function uniqueTitle(base, exceptId) {
+  const t = (base || '').trim() || '未命名筆記';
+  let k = t, i = 2;
+  while (state.notes.some(n => n.id !== exceptId && n.title.trim().toLowerCase() === k.toLowerCase())) k = t + ' ' + i++;
+  return k;
+}
+function createNote(title, body) {
+  const n = { id: newId(), title: uniqueTitle(title), body: body || '', updated: Date.now() };
+  state.notes.unshift(n);
+  saveSoon();
+  return n;
+}
+
+/* ---------- 存檔 ---------- */
+let saveT = null, saveState = '';
+function saveSoon() {
+  clearTimeout(saveT);
+  saveState = '儲存中…';
+  updateMeta();
+  saveT = setTimeout(flush, 500);
+}
+async function flush() {
+  clearTimeout(saveT);
+  await Store.save({ v: 1, notes: state.notes });
+  saveState = Store.mode === 'mem' ? '這個環境無法保存，關掉頁面就會消失' : '已儲存';
+  updateMeta();
+  if (Sync.on()) Sync.soon();
+}
+function updateMeta() {
+  const n = cur();
+  if (!n) return;
+  metaLine.textContent = '最後修改 ' + fmt(n.updated) + (saveState ? ' · ' + saveState : '');
+}
+window.addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+
+/* ---------- 範例筆記 ---------- */
+function seed() {
+  const t = Date.now();
+  return [
+    { id: 'n-welcome', title: '歡迎來到糰子筆記', updated: t, seed: t, body:
+`這幾篇是範例，看完可以直接刪掉。
+
+## 寫筆記
+上方切換「閱讀」和「編輯」。編輯時有一排按鈕，不想記語法也沒關係。
+
+## 內部連結
+用兩層中括號把標題包起來，就會連到另一篇筆記，例如 [[範例：光合作用]]。連到還不存在的標題時，點一下就會幫你建立。每篇筆記最下面會列出提到它的其他筆記。
+
+## 懸浮目錄
+閱讀模式下，右下角的「目錄」按鈕會列出這篇的所有標題，點一下就跳過去。標題是用 # 開頭的那幾行。
+
+## 註解
+在編輯模式選取一段文字，按「註解」並輸入內容。閱讀時點一下 [像這樣的文字]^(註解會浮在文字旁邊，不會跳到別的頁面。再點一下別處就會收起來。) 就能看到。
+
+## 待辦與表格
+- [x] 試試看打勾
+- [ ] 這一項還沒完成
+
+| 功能 | 目前狀態 |
+| --- | --- |
+| 表格 | 工具列的「表格」可以合併儲存格 |
+| 圖片 | 工具列的「圖片」，縮小後存在這台裝置 |
+| 離線使用 | 資料存在這台裝置的瀏覽器裡 |
+| 多裝置同步 | 還沒有，先用「備份與匯入」搬資料 |` },
+    { id: 'n-sample', title: '範例：光合作用', updated: t - 1000, seed: t - 1000, body:
+`光合作用是植物把光能轉成化學能的過程，主要發生在[葉綠體]^(植物細胞內含有葉綠素的胞器，是進行光合作用的場所。)。
+
+## 兩個階段
+### 光反應
+在類囊體膜上進行，吸收光能，把水分解並產生 ATP 和 NADPH，同時釋放氧氣。
+
+### 暗反應
+又叫卡爾文循環，在基質中進行，用 ATP 和 NADPH 把二氧化碳固定成糖。
+
+## 總反應式
+| 原料 | 產物 |
+| --- | --- |
+| 6 CO₂ + 6 H₂O + 光能 | C₆H₁₂O₆ + 6 O₂ |
+
+回到 [[歡迎來到糰子筆記]]` }
+  ];
+}
+
+/* ---------- 路由（用網址 # 記錄目前的筆記，手機的返回鍵才有用） ---------- */
+const isWide = () => matchMedia('(min-width: 860px)').matches;
+function route() {
+  if (closeTableEd) closeTableEd();
+  const h = location.hash.slice(1);
+  let id = /^n-[a-z0-9]+$/.test(h) && getNote(h) ? h : null;
+  if (!id && isWide() && state.notes.length) {
+    id = state.notes.slice().sort((a, b) => b.updated - a.updated)[0].id;
+    try { history.replaceState(null, '', '#' + id); } catch (e) { /* 忽略 */ }
+  }
+  if (id !== state.cur) {
+    state.cur = id;
+    const n = cur();
+    if (n) state.mode = n.body.trim() ? 'read' : 'edit';
+    hidePop(); hideToc();
+    window.scrollTo(0, 0);
+  }
+  renderMain();
+}
+function go(id) {
+  if (location.hash === '#' + id) route(); else location.hash = id;
+}
+
+/* ---------- 畫面 ---------- */
+let listRaf = 0;
+function renderList() {
+  cancelAnimationFrame(listRaf);
+  const q = state.q.trim().toLowerCase();
+  const arr = state.notes.slice().sort((a, b) => b.updated - a.updated)
+    .filter(n => !q || n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q));
+  listEl.innerHTML = arr.map(n =>
+    '<li><button type="button" class="item" data-id="' + esc(n.id) + '" aria-current="' + (n.id === state.cur) + '">' +
+    '<span class="it-title">' + esc(n.title) + '</span>' +
+    '<span class="it-snip">' + esc(snip(n.body)) + '</span>' +
+    '<span class="it-date">' + fmt(n.updated) + '</span></button></li>').join('') ||
+    '<li class="none">' + (q ? '找不到符合的筆記。' : '還沒有筆記。按上面的「新增筆記」開始。') + '</li>';
+}
+const listSoon = () => { cancelAnimationFrame(listRaf); listRaf = requestAnimationFrame(renderList); };
+
+function autosize() {
+  ed.style.height = 'auto';
+  ed.style.height = (ed.scrollHeight + 2) + 'px';
+}
+
+function renderMain() {
+  const n = cur();
+  app.dataset.view = n ? 'note' : 'list';
+  $('#emptyState').hidden = !!n;
+  $('#noteWrap').hidden = !n;
+  $('#btnMore').hidden = !n;
+  const edit = state.mode === 'edit';
+  $('#segRead').setAttribute('aria-selected', String(!edit && !!n));
+  $('#segEdit').setAttribute('aria-selected', String(edit && !!n));
+  if (!n) { fab.hidden = true; hideToc(); renderedId = null; renderList(); return; }
+  if (renderedId !== n.id) { titleInput.value = n.title; ed.value = n.body; renderedId = n.id; histReset(); }
+  ed.hidden = !edit; toolbar.hidden = !edit; reader.hidden = edit;
+  if (edit) { $('#backlinks').hidden = true; fab.hidden = true; hideToc(); autosize(); }
+  else renderReader(n);
+  updateMeta();
+  renderList();
+}
+
+function renderReader(n) {
+  const r = render(n.body, { find: findByTitle });
+  reader.innerHTML = r.html || '<p class="muted">這篇還是空的。切到「編輯」開始寫吧。</p>';
+  resolveImages(reader);
+  state.toc = r.toc;
+  fab.hidden = r.toc.length === 0;
+  if (!r.toc.length) hideToc();
+  const key = ('[[' + n.title.trim() + ']]').toLowerCase();
+  const refs = state.notes.filter(o => o.id !== n.id && o.body.toLowerCase().includes(key));
+  const bl = $('#backlinks');
+  bl.hidden = refs.length === 0;
+  bl.innerHTML = refs.length ? '<h3>被這些筆記提到</h3><div class="chips">' +
+    refs.map(o => '<a class="chip" href="#' + esc(o.id) + '">' + esc(o.title) + '</a>').join('') + '</div>' : '';
+}
+
+/* ---------- 目錄 ---------- */
+function showToc() {
+  if (!state.toc.length) return;
+  tocEl.innerHTML = '<h3>這篇的目錄</h3>' + state.toc.map(t =>
+    '<button type="button" class="l' + t.level + '" data-id="' + t.id + '">' + esc(t.text) + '</button>').join('');
+  tocEl.hidden = false;
+  fab.setAttribute('aria-expanded', 'true');
+}
+function hideToc() { tocEl.hidden = true; fab.setAttribute('aria-expanded', 'false'); }
+fab.addEventListener('click', () => { tocEl.hidden ? showToc() : hideToc(); });
+tocEl.addEventListener('click', e => {
+  const b = e.target.closest('button[data-id]');
+  if (!b) return;
+  const el = document.getElementById(b.dataset.id);
+  hideToc();
+  if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+});
+
+/* ---------- 註解浮框 ---------- */
+let popEl = null;
+function hidePop() {
+  pop.hidden = true;
+  if (popEl) popEl.setAttribute('aria-expanded', 'false');
+  popEl = null;
+}
+function showPop(el) {
+  if (popEl) popEl.setAttribute('aria-expanded', 'false');
+  pop.textContent = el.dataset.note || '（沒有內容）';
+  pop.style.left = '0px'; pop.style.top = '0px';
+  pop.hidden = false;
+  const r = el.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  const left = Math.min(Math.max(12, r.left + r.width / 2 - pw / 2), innerWidth - pw - 12);
+  let top = r.bottom + 8;
+  if (top + ph > innerHeight - 12) top = Math.max(12, r.top - ph - 8);
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  el.setAttribute('aria-expanded', 'true');
+  popEl = el;
+}
+window.addEventListener('scroll', () => { if (!pop.hidden) hidePop(); }, { passive: true });
+window.addEventListener('resize', hidePop);
+
+/* ---------- 閱讀區互動 ---------- */
+reader.addEventListener('click', e => {
+  const an = e.target.closest('.an');
+  if (an) { e.preventDefault(); if (popEl === an) hidePop(); else showPop(an); return; }
+  const cb = e.target.closest('.cb');
+  if (cb) { toggleTask(+cb.dataset.line); return; }
+  const wl = e.target.closest('a.wl[data-new]');
+  if (wl) { e.preventDefault(); const n = createNote(wl.dataset.new); go(n.id); }
+});
+reader.addEventListener('keydown', e => {
+  const an = e.target.closest && e.target.closest('.an');
+  if (an && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (popEl === an) hidePop(); else showPop(an); }
+});
+document.addEventListener('click', e => {
+  if (!pop.hidden && !e.target.closest('.an') && !e.target.closest('#pop')) hidePop();
+  if (!tocEl.hidden && !e.target.closest('#toc') && !e.target.closest('#fab')) hideToc();
+});
+function toggleTask(i) {
+  const n = cur();
+  const lines = n.body.replace(/\r\n?/g, '\n').split('\n');
+  if (!lines[i]) return;
+  lines[i] = lines[i].replace(/\[( |x|X)\]/, m => (m === '[ ]' ? '[x]' : '[ ]'));
+  n.body = lines.join('\n');
+  n.updated = Date.now();
+  ed.value = n.body;
+  renderReader(n);
+  saveSoon();
+  listSoon();
+}
+
+/* ---------- 標題與清單 ---------- */
+titleInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); titleInput.blur(); } });
+titleInput.addEventListener('change', () => {
+  const n = cur();
+  if (!n) return;
+  const old = n.title, nt = uniqueTitle(titleInput.value, n.id);
+  titleInput.value = nt;
+  if (nt === old) return;
+  const from = '[[' + old + ']]', to = '[[' + nt + ']]';
+  for (const o of state.notes) if (o.body.includes(from)) o.body = o.body.split(from).join(to);
+  n.title = nt;
+  n.updated = Date.now();
+  ed.value = n.body;
+  saveSoon();
+  renderList();
+});
+listEl.addEventListener('click', e => {
+  const b = e.target.closest('.item');
+  if (b) go(b.dataset.id);
+});
+$('#search').addEventListener('input', e => { state.q = e.target.value; renderList(); });
+$('#btnNew').addEventListener('click', () => { const n = createNote(''); go(n.id); setTimeout(() => { titleInput.focus(); titleInput.select(); }, 60); });
+$('#btnBack').addEventListener('click', () => { location.hash = ''; });
+$('#segRead').addEventListener('click', () => { state.mode = 'read'; renderMain(); });
+$('#segEdit').addEventListener('click', () => { state.mode = 'edit'; renderMain(); histReset(); ed.focus(); });
+window.addEventListener('hashchange', route);
+
+/* ---------- 編輯器 ---------- */
+const sel = { s: 0, e: 0 };
+const remember = () => { sel.s = ed.selectionStart; sel.e = ed.selectionEnd; };
+['select', 'keyup', 'click', 'touchend', 'blur', 'input'].forEach(ev => ed.addEventListener(ev, remember));
+ed.addEventListener('input', () => {
+  const n = cur();
+  if (!n) return;
+  if (!H.mute) histRec();
+  lastEditAt = Date.now();
+  n.body = ed.value;
+  n.updated = Date.now();
+  autosize();
+  saveSoon();
+  listSoon();
+});
+function put(text, s, e, innerStart, innerEnd, quiet) {
+  if (!quiet) ed.focus();
+  ed.setRangeText(text, s, e, 'end');
+  if (innerStart != null) ed.setSelectionRange(s + innerStart, s + innerEnd);
+  H.force = true;
+  ed.dispatchEvent(new Event('input', { bubbles: true }));
+  remember();
+}
+function wrap(before, after, placeholder) {
+  const picked = ed.value.slice(sel.s, sel.e) || placeholder;
+  put(before + picked + after, sel.s, sel.e, before.length, before.length + picked.length);
+}
+function prefixLines(prefix) {
+  const v = ed.value;
+  const s = v.lastIndexOf('\n', sel.s - 1) + 1;
+  let e = sel.e > sel.s && v[sel.e - 1] === '\n' ? sel.e - 1 : sel.e;
+  e = v.indexOf('\n', e);
+  if (e < 0) e = v.length;
+  const out = v.slice(s, e).split('\n').map(l => prefix + l.replace(/^(#{1,6}\s+|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/, '')).join('\n');
+  put(out, s, e);
+}
+toolbar.addEventListener('mousedown', e => e.preventDefault());
+toolbar.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const v = ed.value;
+  switch (b.dataset.act) {
+    case 'h2': prefixLines('## '); break;
+    case 'h3': prefixLines('### '); break;
+    case 'bold': wrap('**', '**', '粗體'); break;
+    case 'ul': prefixLines('- '); break;
+    case 'task': prefixLines('- [ ] '); break;
+    case 'link': pickLink(); break;
+    case 'note': addNote(); break;
+    case 'table': openTable(); break;
+    case 'image': $('#imgPick').click(); break;
+    case 'undo': histGo(-1); break;
+    case 'redo': histGo(1); break;
+    case 'hr': put((sel.s > 0 && v[sel.s - 1] !== '\n' ? '\n' : '') + '---\n', sel.s, sel.e); break;
+  }
+});
+
+/* ---------- 彈出視窗 ---------- */
+const scrim = $('#scrim'), sheetBody = $('#sheetBody'), sheetActions = $('#sheetActions');
+function openSheet(title, build) {
+  $('#sheetTitle').textContent = title;
+  sheetBody.replaceChildren(); sheetActions.replaceChildren();
+  build(sheetBody, sheetActions);
+  scrim.hidden = false;
+}
+function closeSheet() { scrim.hidden = true; }
+scrim.addEventListener('click', e => { if (e.target === scrim) closeSheet(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!scrim.hidden) closeSheet(); else if (!pop.hidden) hidePop(); else hideToc();
+});
+function mk(tag, cls, text) { const el = document.createElement(tag); if (cls) el.className = cls; if (text != null) el.textContent = text; return el; }
+function btn(label, cls, fn) { const b = mk('button', 'btn ' + (cls || ''), label); b.type = 'button'; b.addEventListener('click', fn); return b; }
+let toastT = null;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { t.hidden = true; }, 2400);
+}
+async function copyText(src, okMsg, fallbackArea) {
+  // src 可以是字串或 Promise；Safari 要求在點擊當下就開始寫入剪貼簿
+  const p = Promise.resolve(src);
+  try {
+    if (typeof src !== 'string' && navigator.clipboard && window.ClipboardItem) {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': p.then(t => new Blob([t], { type: 'text/plain' })) })]);
+    } else {
+      await navigator.clipboard.writeText(await p);
+    }
+    toast(okMsg);
+  } catch (e) {
+    let text;
+    try { text = await p; } catch (e2) { toast('複製失敗'); return; }
+    if (fallbackArea) { fallbackArea.hidden = false; fallbackArea.value = text; fallbackArea.focus(); fallbackArea.select(); toast('請自己複製下面的文字'); }
+    else toast('複製失敗');
+  }
+}
+function download(name, text, type) {
+  try {
+    const u = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement('a');
+    a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 2000);
+  } catch (e) { /* 忽略 */ }
+}
+
+function pickLink() {
+  const range = { s: sel.s, e: sel.e };
+  const picked = ed.value.slice(range.s, range.e).trim();
+  openSheet('插入內部連結', (body, act) => {
+    const input = mk('input', 'field'); input.type = 'search'; input.placeholder = '搜尋筆記，或輸入新標題'; input.value = picked;
+    const rows = mk('div', 'rows');
+    body.append(input, rows);
+    const insert = t => { closeSheet(); put('[[' + t.replace(/[\[\]]/g, '') + ']]', range.s, range.e); };
+    const draw = () => {
+      const q = input.value.trim().toLowerCase();
+      const list = state.notes.filter(n => n.id !== state.cur && (!q || n.title.toLowerCase().includes(q))).slice(0, 30);
+      const els = list.map(n => { const r = mk('button', 'row', n.title); r.type = 'button'; r.addEventListener('click', () => insert(n.title)); return r; });
+      if (q && !state.notes.some(n => n.title.trim().toLowerCase() === q)) {
+        const r = mk('button', 'row', '連到新標題：' + input.value.trim()); r.type = 'button';
+        r.addEventListener('click', () => insert(input.value.trim()));
+        els.push(r);
+      }
+      if (!els.length) els.push(mk('p', 'muted', '還沒有其他筆記，輸入標題就能建立連結。'));
+      rows.replaceChildren(...els);
+    };
+    input.addEventListener('input', draw);
+    draw();
+    act.append(btn('取消', '', closeSheet));
+    setTimeout(() => input.focus(), 40);
+  });
+}
+
+function addNote() {
+  if (sel.s === sel.e) { toast('先選取要加註解的文字，再按「註解」'); return; }
+  const range = { s: sel.s, e: sel.e };
+  const target = ed.value.slice(range.s, range.e).replace(/[\[\]\n]/g, ' ').trim();
+  openSheet('加上註解', (body, act) => {
+    const q = mk('p', 'muted', '「' + target + '」');
+    const t = mk('textarea', 'field'); t.rows = 4; t.placeholder = '註解內容';
+    body.append(q, t);
+    act.append(btn('取消', '', closeSheet), btn('加上', 'primary', () => {
+      const note = t.value.replace(/\s*\n\s*/g, ' ').replace(/\)/g, '）').trim();
+      if (!note) { t.focus(); return; }
+      closeSheet();
+      put('[' + target + ']^(' + note + ')', range.s, range.e);
+    }));
+    setTimeout(() => t.focus(), 40);
+  });
+}
+
+/* ---------- 上一步／下一步（自己記錄，因為程式改動文字時瀏覽器的復原會失效） ---------- */
+const H = { st: [], i: -1, t: 0, mute: false, force: false };
+function histBtns() {
+  const u = toolbar.querySelector('[data-act="undo"]'), r = toolbar.querySelector('[data-act="redo"]');
+  if (u) u.disabled = H.i <= 0;
+  if (r) r.disabled = H.i >= H.st.length - 1;
+}
+function histReset() {
+  H.st = [{ v: ed.value, s: ed.selectionStart || 0, e: ed.selectionEnd || 0 }];
+  H.i = 0; H.t = 0; H.force = false;
+  histBtns();
+}
+function histRec() {
+  const now = Date.now();
+  const top = H.st[H.i];
+  if (top && top.v === ed.value) return;
+  const st = { v: ed.value, s: ed.selectionStart, e: ed.selectionEnd };
+  if (!H.force && H.i === H.st.length - 1 && H.i > 0 && now - H.t < 800) {
+    H.st[H.i] = st;
+  } else {
+    H.st.splice(H.i + 1);
+    H.st.push(st);
+    if (H.st.length > 300) H.st.shift();
+    H.i = H.st.length - 1;
+  }
+  H.t = now; H.force = false;
+  histBtns();
+}
+function histGo(d) {
+  const j = H.i + d;
+  if (j < 0 || j >= H.st.length) return;
+  H.i = j;
+  const st = H.st[j];
+  H.mute = true;
+  ed.value = st.v;
+  try { ed.setSelectionRange(st.s, st.e); } catch (e) { /* 忽略 */ }
+  ed.dispatchEvent(new Event('input', { bubbles: true }));
+  H.mute = false;
+  H.t = 0;
+  remember();
+  histBtns();
+}
+ed.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z') { e.preventDefault(); histGo(e.shiftKey ? 1 : -1); }
+  else if (k === 'y') { e.preventDefault(); histGo(1); }
+});
+
+/* ---------- 圖片：縮小後存進 IndexedDB，筆記裡只放 ![說明](img:編號) ---------- */
+const urlCache = new Map();
+async function imgUrl(id) {
+  if (urlCache.has(id)) return urlCache.get(id);
+  const blob = await Store.imgGet(id);
+  if (!blob) return null;
+  const u = URL.createObjectURL(blob);
+  urlCache.set(id, u);
+  return u;
+}
+function resolveImages(rootEl) {
+  rootEl.querySelectorAll('img[data-img]').forEach(img => {
+    const id = img.dataset.img;
+    if (urlCache.has(id)) { img.src = urlCache.get(id); return; }
+    imgUrl(id).then(u => {
+      if (u) img.src = u;
+      else { const s = document.createElement('span'); s.className = 'imgmiss'; s.textContent = '（這張圖片目前讀不到，連上網路後重新整理再試）'; img.replaceWith(s); }
+    });
+  });
+}
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('decode')); i.src = url; });
+    let w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h) throw new Error('size');
+    const k = Math.min(1, 1600 / Math.max(w, h));
+    w = Math.max(1, Math.round(w * k)); h = Math.max(1, Math.round(h * k));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const g = cv.getContext('2d');
+    g.drawImage(img, 0, 0, w, h);
+    let blob = await new Promise(r => cv.toBlob(r, 'image/webp', 0.85));
+    if (!blob || blob.type !== 'image/webp') {
+      g.globalCompositeOperation = 'destination-over';
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, w, h);
+      blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
+    }
+    if (!blob) throw new Error('encode');
+    return blob;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function insertImages(files) {
+  let kept = true, fail = 0;
+  for (const f of files) {
+    try {
+      const blob = await shrink(f);
+      const id = 'i' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+      if (!(await Store.imgPut(id, blob))) kept = false;
+      const alt = (f.name || '圖片').replace(/\.[^.]+$/, '').replace(/[\[\]()\n]/g, ' ').trim() || '圖片';
+      const v = ed.value;
+      const s = Math.min(sel.s, v.length), e = Math.min(sel.e, v.length);
+      put((s > 0 && v[s - 1] !== '\n' ? '\n' : '') + '![' + alt + '](img:' + id + ')\n', s, e, null, null, true);
+    } catch (err) { fail++; }
+  }
+  if (fail) toast(fail + ' 張圖片無法讀取');
+  else if (!kept) toast('這個環境無法保存圖片，關掉頁面就會消失');
+}
+$('#imgPick').addEventListener('change', async e => {
+  const fs = Array.from(e.target.files || []);
+  e.target.value = '';
+  if (fs.length) await insertImages(fs);
+});
+ed.addEventListener('paste', e => {
+  const fs = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(f => /^image\//.test(f.type));
+  if (fs.length) { e.preventDefault(); insertImages(fs); }
+});
+reader.addEventListener('click', e => {
+  const im = e.target.closest('img.nimg');
+  if (!im || !im.src) return;
+  const box = mk('div', 'lightbox');
+  const big = mk('img'); big.src = im.src; big.alt = im.alt;
+  box.append(big);
+  const off = () => { box.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = ev => { if (ev.key === 'Escape') off(); };
+  box.addEventListener('click', off);
+  document.addEventListener('keydown', onKey);
+  document.body.append(box);
+});
+function dataURLToBlob(u) {
+  const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(u);
+  if (!m) return null;
+  const bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]);
+  const a = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return new Blob([a], { type: m[1] || 'application/octet-stream' });
+}
+const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+
+/* ---------- 表格編輯器 ---------- */
+function openTable() {
+  const v = ed.value;
+  const blk = T.findBlock(v, sel.s);
+  if (blk && blk.invalid) { toast('這個表格的內容讀不懂，請在文字裡檢查 table 區塊'); return; }
+  let m, start, end, pre = '', post = '';
+  if (blk) { m = blk.model; start = blk.start; end = blk.end; }
+  else {
+    m = T.create(3, 3);
+    let le = v.indexOf('\n', sel.e);
+    if (le < 0) le = v.length;
+    start = end = le;
+    pre = le > 0 ? '\n\n' : '';
+    post = '\n';
+  }
+  tableEditor(m, !!blk, model => put(pre + T.ser(model) + post, start, end, null, null, true));
+}
+
+function tableEditor(model0, existing, onDone) {
+  let m = T.clone(model0);
+  let act = [0, 0];
+  let range = false, step = 0, pick = null, corner = null;
+
+  const wrapEl = mk('div', 'tedit');
+  wrapEl.setAttribute('role', 'dialog');
+  wrapEl.setAttribute('aria-modal', 'true');
+  wrapEl.setAttribute('aria-label', '表格編輯器');
+  const head = mk('div', 'te-head');
+  const tools = mk('div', 'te-tools');
+  tools.setAttribute('role', 'toolbar');
+  const hintEl = mk('div', 'te-hint');
+  hintEl.setAttribute('aria-live', 'polite');
+  const scroller = mk('div', 'te-scroll');
+  const tbl = document.createElement('table');
+  scroller.append(tbl);
+
+  const close = () => { wrapEl.remove(); document.removeEventListener('keydown', onKey); closeTableEd = null; };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  closeTableEd = close;
+
+  head.append(btn('取消', '', close), mk('div', 'te-title', existing ? '編輯表格' : '新增表格'), btn('完成', 'primary', () => { close(); onDone(m); }));
+
+  const DEFS = [
+    ['range', '範圍選取'], ['merge', '合併'], ['split', '取消合併'],
+    ['rowUp', '上方加列'], ['rowDown', '下方加列'], ['colLeft', '左側加欄'], ['colRight', '右側加欄'],
+    ['delRow', '刪除列'], ['delCol', '刪除欄'], ['header', '標題列'], ['align', '對齊']
+  ];
+  const chips = {};
+  for (const [k, label] of DEFS) {
+    const b = mk('button', 'chip', label);
+    b.type = 'button';
+    b.dataset.k = k;
+    chips[k] = b;
+    tools.append(b);
+  }
+  tools.addEventListener('mousedown', e => e.preventDefault());
+  tools.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b && !b.disabled) op(b.dataset.k); });
+  wrapEl.append(head, tools, hintEl, scroller);
+  document.body.append(wrapEl);
+
+  const grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+  const taAt = (r, c) => tbl.querySelector('td[data-r="' + r + '"][data-c="' + c + '"] textarea');
+
+  function curRect() {
+    if (range && pick) return corner ? T.rect(m, pick[0], pick[1], corner[0], corner[1]) : T.rect(m, pick[0], pick[1], pick[0], pick[1]);
+    const [r, c] = T.owner(m, act[0], act[1]);
+    const x = m.rows[r][c];
+    return { r1: r, c1: c, r2: r + x.rs - 1, c2: c + x.cs - 1 };
+  }
+  function setHint() {
+    const rc = curRect();
+    hintEl.textContent = range
+      ? (step === 0 ? '範圍選取：先點範圍的第一格' : step === 1 ? '再點對角的另一格（同一格也可以）' : '已選 ' + (rc.r2 - rc.r1 + 1) + ' 列 × ' + (rc.c2 - rc.c1 + 1) + ' 欄，可以按「合併」。再點一格會重新選取。')
+      : '直接點格子輸入。要合併儲存格，先按「範圍選取」。';
+  }
+  function paint() {
+    const rc = curRect();
+    const as = T.anchors(m, rc);
+    const showSel = range ? !!pick : as.length > 0 && (rc.r2 > rc.r1 || rc.c2 > rc.c1);
+    tbl.querySelectorAll('td').forEach(td => {
+      const r = +td.dataset.r, c = +td.dataset.c, x = m.rows[r][c];
+      const hit = !(r > rc.r2 || r + x.rs - 1 < rc.r1 || c > rc.c2 || c + x.cs - 1 < rc.c1);
+      td.classList.toggle('sel', showSel && hit);
+      td.classList.toggle('act', !range && r === act[0] && c === act[1]);
+    });
+    const { R, C } = T.dims(m);
+    chips.range.classList.toggle('on', range);
+    chips.range.setAttribute('aria-pressed', String(range));
+    chips.header.classList.toggle('on', !!m.hd);
+    chips.header.setAttribute('aria-pressed', String(!!m.hd));
+    chips.merge.disabled = as.length < 2;
+    chips.split.disabled = !as.some(([r, c]) => m.rows[r][c].cs > 1 || m.rows[r][c].rs > 1);
+    chips.delRow.disabled = R - (rc.r2 - rc.r1 + 1) < 1;
+    chips.delCol.disabled = C - (rc.c2 - rc.c1 + 1) < 1;
+    setHint();
+  }
+  function draw() {
+    const had = tbl.contains(document.activeElement);
+    tbl.replaceChildren();
+    m.rows.forEach((row, r) => {
+      const tr = document.createElement('tr');
+      row.forEach((x, c) => {
+        if (!x) return;
+        const td = document.createElement('td');
+        td.dataset.r = r; td.dataset.c = c;
+        if (m.hd && r === 0) td.className = 'h';
+        if (x.cs > 1) td.colSpan = x.cs;
+        if (x.rs > 1) td.rowSpan = x.rs;
+        const ta = document.createElement('textarea');
+        ta.value = x.t; ta.rows = 1; ta.readOnly = range; ta.spellcheck = false;
+        ta.setAttribute('aria-label', '第 ' + (r + 1) + ' 列第 ' + (c + 1) + ' 欄');
+        if (x.a) ta.style.textAlign = x.a === 'c' ? 'center' : 'right';
+        td.append(ta);
+        tr.append(td);
+      });
+      tbl.append(tr);
+    });
+    tbl.querySelectorAll('textarea').forEach(grow);
+    paint();
+    if (had && !range) { const ta = taAt(act[0], act[1]); if (ta) ta.focus({ preventScroll: true }); }
+  }
+  function leaveRange() { range = false; step = 0; pick = corner = null; }
+
+  function op(k) {
+    const rc = curRect();
+    const n = rc.r2 - rc.r1 + 1;
+    const { R, C } = T.dims(m);
+    switch (k) {
+      case 'range':
+        range = !range; step = 0; pick = corner = null;
+        if (range && document.activeElement && tbl.contains(document.activeElement)) document.activeElement.blur();
+        break;
+      case 'merge': m = T.merge(m, rc.r1, rc.c1, rc.r2, rc.c2); act = [rc.r1, rc.c1]; leaveRange(); break;
+      case 'split': m = T.unmerge(m, rc); act = [rc.r1, rc.c1]; leaveRange(); break;
+      case 'rowUp': m = T.insertRow(m, rc.r1); act = [rc.r1 + 1, rc.c1]; leaveRange(); break;
+      case 'rowDown': m = T.insertRow(m, rc.r2 + 1); act = [rc.r1, rc.c1]; leaveRange(); break;
+      case 'colLeft': m = T.insertCol(m, rc.c1); act = [rc.r1, rc.c1 + 1]; leaveRange(); break;
+      case 'colRight': m = T.insertCol(m, rc.c2 + 1); act = [rc.r1, rc.c1]; leaveRange(); break;
+      case 'delRow': {
+        for (let i = 0; i < n; i++) m = T.deleteRow(m, rc.r1);
+        act = T.owner(m, Math.min(rc.r1, T.dims(m).R - 1), Math.min(rc.c1, C - 1)); leaveRange(); break;
+      }
+      case 'delCol': {
+        const w = rc.c2 - rc.c1 + 1;
+        for (let i = 0; i < w; i++) m = T.deleteCol(m, rc.c1);
+        act = T.owner(m, Math.min(rc.r1, R - 1), Math.min(rc.c1, T.dims(m).C - 1)); leaveRange(); break;
+      }
+      case 'header': m.hd = m.hd ? 0 : 1; break;
+      case 'align': {
+        const cur = m.rows[rc.r1][rc.c1].a;
+        const next = cur === 'c' ? 'r' : cur === 'r' ? undefined : 'c';
+        m = T.setAlign(m, rc, next);
+        toast('對齊：' + (next === 'c' ? '置中' : next === 'r' ? '靠右' : '靠左'));
+        break;
+      }
+    }
+    draw();
+  }
+
+  tbl.addEventListener('focusin', e => {
+    const td = e.target.closest('td');
+    if (!td || range) return;
+    act = [+td.dataset.r, +td.dataset.c];
+    paint();
+  });
+  tbl.addEventListener('input', e => {
+    const td = e.target.closest('td');
+    if (!td) return;
+    m.rows[+td.dataset.r][+td.dataset.c].t = e.target.value;
+    grow(e.target);
+  });
+  tbl.addEventListener('click', e => {
+    const td = e.target.closest('td');
+    if (!td || !range) return;
+    e.preventDefault();
+    const r = +td.dataset.r, c = +td.dataset.c;
+    if (step === 1) { corner = [r, c]; step = 2; } else { pick = [r, c]; corner = null; step = 1; }
+    act = [r, c];
+    paint();
+  });
+  draw();
+  if (!existing) { const ta = taAt(0, 0); if (ta) ta.focus({ preventScroll: true }); }
+}
+
+/* ---------- 更多、備份與匯入 ---------- */
+const FS_MIN = 14, FS_MAX = 26;
+let fsNow = 17;
+try { const v = Number(localStorage.getItem('dango-fs')); if (v >= FS_MIN && v <= FS_MAX) fsNow = v; } catch (e) { /* 忽略 */ }
+function setFs(px, save) {
+  px = Math.min(FS_MAX, Math.max(FS_MIN, Math.round(px)));
+  document.documentElement.style.setProperty('--fs', px + 'px');
+  if (save) { try { localStorage.setItem('dango-fs', String(px)); } catch (e) { /* 忽略 */ } }
+  if (!ed.hidden) autosize();
+  return px;
+}
+
+$('#btnMore').addEventListener('click', () => {
+  const n = cur();
+  if (!n) return;
+  openSheet('更多', (body, act) => {
+    const area = mk('textarea', 'field'); area.rows = 6; area.readOnly = true; area.hidden = true;
+    const fsBox = mk('div', 'stack');
+    const lab = mk('div', 'muted', '內文大小 ' + fsNow + ' px');
+    const sl = mk('input'); sl.type = 'range'; sl.min = FS_MIN; sl.max = FS_MAX; sl.step = 1; sl.value = fsNow;
+    sl.setAttribute('aria-label', '內文大小');
+    sl.addEventListener('input', () => { fsNow = setFs(+sl.value, true); lab.textContent = '內文大小 ' + fsNow + ' px'; });
+    fsBox.append(lab, sl);
+    const stack = mk('div', 'stack');
+    stack.append(
+      btn('複製這篇的 Markdown', '', () => copyText('# ' + n.title + '\n\n' + n.body, '已複製', area)),
+      btn('備份與匯入', '', () => { closeSheet(); openBackup(); }),
+      btn('刪除這篇', 'danger', () => confirmDelete(n)),
+      area);
+    body.append(fsBox, stack);
+    act.append(btn('關閉', '', closeSheet));
+  });
+});
+function confirmDelete(n) {
+  openSheet('刪除這篇筆記？', (body, act) => {
+    body.append(mk('p', '', '「' + n.title + '」會被刪除，無法復原。其他筆記裡連到它的連結會變成「還沒建立」。'));
+    act.append(btn('保留', '', closeSheet), btn('刪除', 'danger', () => {
+      state.notes = state.notes.filter(x => x.id !== n.id);
+      Sync.noteDeleted(n.id);
+      saveSoon();
+      closeSheet();
+      renderedId = null;
+      if (location.hash === '') route(); else location.hash = '';
+    }));
+  });
+}
+
+/* 備份：筆記 + 筆記裡用到的圖片（圖片轉成文字放進同一個檔案） */
+async function buildBackup() {
+  const ids = new Set();
+  for (const n of state.notes) for (const m of n.body.matchAll(/\(img:([a-z0-9]+)\)/g)) ids.add(m[1]);
+  const images = {};
+  for (const id of ids) {
+    const b = await Store.imgGet(id);
+    if (b) { try { images[id] = await blobToDataURL(b); } catch (e) { /* 略過壞掉的圖 */ } }
+  }
+  return JSON.stringify({ v: 2, exported: new Date().toISOString(), notes: state.notes, images }, null, 1);
+}
+function openBackup() {
+  openSheet('備份與匯入', (body, act) => {
+    body.append(mk('p', 'muted', Store.mode === 'mem'
+      ? '目前這個環境無法保存資料，請先複製備份，不然關掉頁面就沒了。'
+      : '筆記和圖片只存在這台裝置的這個瀏覽器裡。換裝置或清除瀏覽器資料前，先做一份備份。有圖片時備份檔會比較大。'));
+    const area = mk('textarea', 'field'); area.rows = 5; area.hidden = true; area.readOnly = true;
+    const row = mk('div', 'stack');
+    row.append(
+      btn('複製全部備份', '', () => copyText(buildBackup(), '已複製備份', area)),
+      btn('下載備份檔', '', async () => {
+        try { download('糰子筆記備份.json', await buildBackup(), 'application/json'); toast('如果沒有開始下載，請改用「複製全部備份」'); }
+        catch (e) { toast('備份失敗'); }
+      }));
+    const paste = mk('textarea', 'field'); paste.rows = 4; paste.placeholder = '把備份內容貼在這裡';
+    const file = mk('input', 'field'); file.type = 'file'; file.accept = '.json,application/json';
+    file.addEventListener('change', async () => { const f = file.files && file.files[0]; if (f) { try { paste.value = await f.text(); } catch (e) { toast('讀不到這個檔案'); } } });
+    body.append(row, area, mk('p', 'muted', '匯入：選擇備份檔，或把內容貼上。同一篇會保留比較新的版本，不會覆蓋整個資料庫。'), file, paste);
+    act.append(btn('關閉', '', closeSheet), btn('匯入', 'primary', async () => {
+      const c = await importJSON(paste.value);
+      if (c < 0) { toast('這不是有效的備份內容'); return; }
+      closeSheet(); toast('已匯入 ' + c + ' 篇');
+    }));
+  });
+}
+$('#btnBackup').addEventListener('click', openBackup);
+async function importJSON(text) {
+  try {
+    const d = JSON.parse(text);
+    const arr = Array.isArray(d) ? d : d.notes;
+    if (!Array.isArray(arr)) return -1;
+    if (d && d.images && typeof d.images === 'object') {
+      for (const id of Object.keys(d.images)) {
+        if (!/^[a-z0-9]+$/.test(id) || typeof d.images[id] !== 'string') continue;
+        const b = dataURLToBlob(d.images[id]);
+        if (b && /^image\//.test(b.type)) { urlCache.delete(id); await Store.imgPut(id, b); }
+      }
+    }
+    let c = 0;
+    for (const x of arr) {
+      if (!x || typeof x.title !== 'string' || typeof x.body !== 'string') continue;
+      const id = typeof x.id === 'string' && /^n-[a-z0-9]+$/.test(x.id) ? x.id : null;
+      const ex = id && getNote(id);
+      const upd = Number(x.updated) || Date.now();
+      const body = x.body.replace(/\r\n?/g, '\n');
+      if (ex) { if (upd > ex.updated) { ex.title = x.title; ex.body = body; ex.updated = upd; c++; } }
+      else { state.notes.push({ id: id || newId(), title: uniqueTitle(x.title), body, updated: upd }); c++; }
+    }
+    renderedId = null;
+    saveSoon();
+    renderMain();
+    return c;
+  } catch (e) { return -1; }
+}
+
+/* ---------- 雲端同步：筆記在這台裝置加密後才上傳，伺服器只看得到亂碼 ---------- */
+let lastEditAt = 0;
+const Sync = (() => {
+  const CFG_KEY = 'dango-sync-v1';
+  const te = new TextEncoder(), td = new TextDecoder();
+  let cfg = null, aes = null;
+  let busy = false, again = false, timer = null, lastRun = 0, tick = null;
+  const S = { state: 'off', msg: '', last: 0, bad: 0 };
+  const listeners = [];
+  const emit = () => listeners.forEach(f => { try { f(); } catch (e) { /* 忽略 */ } });
+  const setState = (state, msg) => { S.state = state; S.msg = msg || ''; emit(); };
+
+  const hex = u => Array.from(u, b => b.toString(16).padStart(2, '0')).join('');
+  const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = s => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+  const err = (code, msg, status) => { const e = new Error(msg || code); e.code = code; e.status = status; return e; };
+
+  async function derive(pass, salt) {
+    if (!(window.crypto && crypto.subtle)) throw err('secure', '這個環境不支援加密，請用 https 網址開啟');
+    const base = await crypto.subtle.importKey('raw', te.encode(pass.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 }, base, 512));
+    return { token: hex(bits.subarray(0, 32)), key: bits.subarray(32) };
+  }
+  const importKey = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  async function encrypt(id, u8) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(id) }, aes, u8));
+    const out = new Uint8Array(12 + ct.length);
+    out.set(iv); out.set(ct, 12);
+    return b64(out);
+  }
+  async function decrypt(id, s) {
+    const u = unb64(s);
+    if (u.length < 29) throw new Error('short');
+    return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12), additionalData: te.encode(id) }, aes, u.subarray(12)));
+  }
+
+  /* 呼叫 Worker。as: 'json' | 'text' */
+  async function raw(url, token, method, path, o = {}) {
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 30000);
+    let res;
+    try {
+      res = await fetch(url + path, {
+        method, cache: 'no-store', signal: ctl.signal,
+        headers: Object.assign({ Authorization: 'Bearer ' + token }, o.headers || {}),
+        body: o.text !== undefined ? o.text : (o.json !== undefined ? JSON.stringify(o.json) : undefined)
+      });
+    } catch (e) {
+      throw err('net', '連不上伺服器（沒有網路、網址不對，或這個環境不允許連線）');
+    } finally { clearTimeout(to); }
+    if (res.status === 401) throw err('auth', '同步密碼不正確，或雲端資料已被重設', 401);
+    if (res.status === 404 && o.allow404) return null;
+    if (res.status === 413) throw err('big', '內容太大', 413);
+    if (!res.ok) {
+      let m = '';
+      try { m = (await res.json()).message || ''; } catch (e) { /* 忽略 */ }
+      throw err('http', '伺服器回應錯誤（' + res.status + '）' + (m ? '：' + m : ''), res.status);
+    }
+    return o.as === 'text' ? res.text() : res.json();
+  }
+  const api = (method, path, o) => raw(cfg.url, cfg.token, method, path, o);
+  const saveCfg = () => Store.kvPut(CFG_KEY, cfg);
+
+  /* ---------- 連線與設定 ---------- */
+  function cleanUrl(u) {
+    u = String(u || '').trim().replace(/\/+$/, '');
+    if (!/^https:\/\/[^\s/]+$/i.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(u)) throw err('url', '網址要像 https://xxxx.workers.dev');
+    return u;
+  }
+  async function connect(urlIn, pass, pass2) {
+    const url = cleanUrl(urlIn);
+    if (!pass) throw err('pass', '請輸入同步密碼');
+    let info;
+    try { info = await raw(url, '0'.repeat(64), 'GET', '/v1/salt'); }
+    catch (e) { if (e.code === 'http' && /D1|資料庫/.test(e.message)) throw err('http', '還沒連接資料庫：請照教學把 D1 加到 Worker 的 Bindings，變數名稱填 DB'); throw e; }
+    if (!info || typeof info.init !== 'boolean') throw err('http', '這個網址不是糰子筆記的同步服務');
+    let salt, token, key, joined = info.init;
+    if (!info.init) {
+      if (pass.length < 10) throw err('pass', '第一次設定，密碼至少要 10 個字');
+      if (pass !== pass2) throw err('pass', '兩次輸入的密碼不一樣');
+      salt = crypto.getRandomValues(new Uint8Array(16));
+      ({ token, key } = await derive(pass, salt));
+      await raw(url, token, 'POST', '/v1/init', { json: { salt: b64(salt) } });
+    } else {
+      salt = unb64(info.salt);
+      ({ token, key } = await derive(pass, salt));
+      await raw(url, token, 'GET', '/v1/stats');
+    }
+    cfg = { url, token, key: b64(key), salt: b64(salt), since: 0, pushed: {}, imgs: {}, deleted: {}, last: 0 };
+    aes = await importKey(key);
+    if (joined) { state.notes = state.notes.filter(n => !(n.seed && n.seed === n.updated)); }
+    await saveCfg();
+    start();
+    return { joined };
+  }
+  async function disconnect() {
+    clearTimeout(timer); clearInterval(tick); tick = null;
+    cfg = null; aes = null;
+    await Store.kvPut(CFG_KEY, null);
+    setState('off');
+  }
+  async function resetCloud() {
+    await api('POST', '/v1/reset');
+    await disconnect();
+  }
+
+  /* ---------- 拉取（雲端 → 這台） ---------- */
+  let bad = 0, conflicts = 0;
+  function addCopy(title, body) {
+    state.notes.unshift({ id: newId(), title: uniqueTitle(title + '（衝突副本）'), body, updated: Date.now() });
+    conflicts++;
+  }
+  async function applyOne(it) {
+    const id = it.id, local = getNote(id);
+    if (cfg.pushed[id] === it.updated) return false;   // 自己剛上傳的內容又傳回來，不用處理
+    if (it.deleted) {
+      if (!local) { cfg.pushed[id] = it.updated; return false; }
+      if (cfg.pushed[id] !== local.updated && local.updated > it.updated) return false;   // 刪除之後又改過，保留
+      state.notes = state.notes.filter(n => n.id !== id);
+      cfg.pushed[id] = it.updated;
+      return true;
+    }
+    let p;
+    try { p = JSON.parse(td.decode(await decrypt(id, it.data))); } catch (e) { bad++; return false; }
+    if (!p || typeof p.t !== 'string' || typeof p.b !== 'string') { bad++; return false; }
+    if (!local) {
+      const title = uniqueTitle(p.t, id);
+      state.notes.unshift({ id, title, body: p.b, updated: it.updated });
+      if (title === p.t) cfg.pushed[id] = it.updated;
+      return true;
+    }
+    if (local.title === p.t && local.body === p.b) {
+      const diff = local.updated !== it.updated;
+      local.updated = it.updated;
+      cfg.pushed[id] = it.updated;
+      return diff;
+    }
+    const dirty = cfg.pushed[id] !== local.updated;
+    if (!dirty) {
+      local.title = uniqueTitle(p.t, id);
+      local.body = p.b;
+      local.updated = it.updated;
+      if (local.title === p.t) cfg.pushed[id] = it.updated;
+      return true;
+    }
+    // 兩邊都改過：新的留著，舊的存成「衝突副本」，內容不會消失
+    if (it.updated > local.updated) {
+      addCopy(local.title, local.body);
+      local.title = uniqueTitle(p.t, id);
+      local.body = p.b;
+      local.updated = it.updated;
+      if (local.title === p.t) cfg.pushed[id] = it.updated;
+    } else {
+      addCopy(p.t, p.b);
+    }
+    return true;
+  }
+  async function pull() {
+    let changed = false;
+    for (let guard = 0; guard < 200; guard++) {
+      const r = await api('GET', '/v1/changes?since=' + cfg.since);
+      for (const it of r.items || []) { if (await applyOne(it)) changed = true; }
+      if ((r.items || []).length) cfg.since = r.rev;
+      if (!r.more) break;
+    }
+    return changed;
+  }
+
+  /* ---------- 推送（這台 → 雲端） ---------- */
+  const imgIdsInUse = () => {
+    const s = new Set();
+    for (const n of state.notes) for (const m of n.body.matchAll(/\(img:([a-z0-9]+)\)/g)) s.add(m[1]);
+    return s;
+  };
+  async function push() {
+    let sent = 0, stale = false, tooBig = 0;
+    for (const id of Object.keys(cfg.deleted)) {
+      const ts = cfg.deleted[id];
+      await api('PUT', '/v1/item/' + id, { text: '', headers: { 'X-Kind': 'n', 'X-Updated': String(ts), 'X-Deleted': '1' } });
+      delete cfg.deleted[id];
+      cfg.pushed[id] = ts;
+      sent++;
+    }
+    for (const n of state.notes.slice()) {
+      if (cfg.pushed[n.id] === n.updated) continue;
+      const snap = { id: n.id, updated: n.updated, t: n.title, b: n.body };
+      const data = await encrypt(snap.id, te.encode(JSON.stringify({ t: snap.t, b: snap.b })));
+      const r = await api('PUT', '/v1/item/' + snap.id, { text: data, headers: { 'X-Kind': 'n', 'X-Updated': String(snap.updated) } });
+      if (r.stale) { stale = true; continue; }
+      cfg.pushed[snap.id] = snap.updated;
+      if (++sent % 10 === 0) await saveCfg();
+    }
+    for (const id of imgIdsInUse()) {
+      if (cfg.imgs[id]) continue;
+      const blob = await baseImgGet(id);
+      if (!blob) continue;
+      if (blob.size > 1350000) { cfg.imgs[id] = -1; tooBig++; continue; }
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const head = te.encode(blob.type || 'application/octet-stream');
+      const plain = new Uint8Array(head.length + 1 + bytes.length);
+      plain.set(head); plain[head.length] = 0; plain.set(bytes, head.length + 1);
+      await api('PUT', '/v1/item/' + id, { text: await encrypt(id, plain), headers: { 'X-Kind': 'i', 'X-Updated': String(Date.now()) } });
+      cfg.imgs[id] = 1;
+      sent++;
+    }
+    if (tooBig) toast(tooBig + ' 張圖片太大，沒有上傳到雲端');
+    return { sent, stale };
+  }
+
+  /* ---------- 圖片：在別台裝置要顯示時才下載 ---------- */
+  const baseImgGet = Store.imgGet.bind(Store);
+  const inflight = new Map();
+  Store.imgGet = async id => (await baseImgGet(id)) || fetchImage(id);
+  function fetchImage(id) {
+    if (!cfg || !aes) return Promise.resolve(null);
+    if (inflight.has(id)) return inflight.get(id);
+    const p = (async () => {
+      try {
+        const t = await api('GET', '/v1/item/' + id, { as: 'text', allow404: true });
+        if (!t) return null;
+        const plain = await decrypt(id, t);
+        const z = plain.indexOf(0);
+        const blob = new Blob([plain.subarray(z + 1)], { type: td.decode(plain.subarray(0, z)) });
+        await Store.imgPut(id, blob);
+        cfg.imgs[id] = 1;
+        return blob;
+      } catch (e) { return null; } finally { inflight.delete(id); }
+    })();
+    inflight.set(id, p);
+    return p;
+  }
+
+  /* ---------- 一輪同步 ---------- */
+  async function syncNow(reason) {
+    if (!cfg || !aes) return;
+    if (busy) { again = true; return; }
+    if (reason !== 'manual' && reason !== 'hidden' && !ed.hidden && Date.now() - lastEditAt < 8000) { soon(10000); return; }
+    busy = true; again = false; bad = 0; conflicts = 0;
+    setState('syncing');
+    try {
+      let changed = await pull();
+      const r = await push();
+      if (r.stale) { if (await pull()) changed = true; }
+      if (changed || conflicts) {
+        await Store.save({ v: 1, notes: state.notes });
+        const was = state.cur;
+        if (was && !getNote(was)) route();
+        else { renderedId = null; renderMain(); }
+        renderList();
+      }
+      cfg.last = Date.now();
+      await saveCfg();
+      S.last = cfg.last; S.bad = bad;
+      lastRun = Date.now();
+      setState('ok', bad ? bad + ' 筆資料無法解密，已略過' : '');
+      if (conflicts) toast('有 ' + conflicts + ' 篇兩邊都改過，舊的版本存成了「衝突副本」');
+    } catch (e) {
+      lastRun = Date.now();
+      setState(e.code === 'net' ? 'offline' : 'error', e.message);
+    } finally {
+      busy = false;
+      if (again) soon(1500);
+    }
+  }
+  function soon(ms) {
+    if (!cfg) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => syncNow('auto'), ms == null ? 15000 : ms);
+  }
+  function start() {
+    S.last = cfg.last || 0;
+    setState('idle');
+    if (!tick) tick = setInterval(() => { if (document.visibilityState === 'visible' && navigator.onLine) syncNow('tick'); }, 300000);
+    soon(800);
+  }
+  async function init() {
+    let c = null;
+    try { c = await Store.kvGet(CFG_KEY); } catch (e) { /* 忽略 */ }
+    if (c && c.url && c.token && c.key && window.crypto && crypto.subtle) {
+      try { aes = await importKey(unb64(c.key)); cfg = c; cfg.pushed = cfg.pushed || {}; cfg.imgs = cfg.imgs || {}; cfg.deleted = cfg.deleted || {}; start(); } catch (e) { cfg = null; }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!cfg) return;
+      if (document.visibilityState === 'hidden') { clearTimeout(timer); syncNow('hidden'); }
+      else if (Date.now() - lastRun > 30000) syncNow('visible');
+    });
+    window.addEventListener('online', () => { if (cfg) syncNow('online'); });
+  }
+  function noteDeleted(id) {
+    if (!cfg) return;
+    cfg.deleted[id] = Date.now();
+    saveCfg();
+    soon(3000);
+  }
+  const pending = () => cfg ? state.notes.filter(n => cfg.pushed[n.id] !== n.updated).length + Object.keys(cfg.deleted).length : 0;
+
+  return {
+    on: () => !!cfg, soon, syncNow, init, connect, disconnect, resetCloud, noteDeleted, pending,
+    get status() { return S; }, get url() { return cfg ? cfg.url : ''; },
+    stats: () => api('GET', '/v1/stats'),
+    listen: f => listeners.push(f)
+  };
+})();
+
+const btnSync = $('#btnSync');
+function paintSync() {
+  const s = Sync.status;
+  btnSync.textContent = '同步：' + (!Sync.on() ? '未開啟' : s.state === 'syncing' ? '同步中…' : s.state === 'ok' ? '已同步' : s.state === 'idle' ? '準備中…' : s.state === 'offline' ? '離線' : '有問題');
+}
+Sync.listen(paintSync);
+paintSync();
+const SYNC_GUIDE = '同步需要你自己的 Cloudflare 免費帳號。設定步驟請看我提供的「同步設定教學」。';
+function openSync() {
+  openSheet('雲端同步', (body, act) => {
+    const draw = () => {
+      body.replaceChildren(); act.replaceChildren();
+      if (!Sync.on()) {
+        body.append(
+          mk('p', 'muted', '筆記會先在這台裝置上用你的同步密碼加密，再傳到你自己的 Cloudflare 空間，伺服器只看得到亂碼。密碼不會上傳，忘記就無法還原雲端的資料。'),
+          mk('p', 'muted', SYNC_GUIDE));
+        const url = mk('input', 'field'); url.id = 'syncUrl'; url.type = 'url'; url.placeholder = 'https://dango-sync.你的帳號.workers.dev'; url.setAttribute('aria-label', '同步服務網址'); url.autocomplete = 'off';
+        const p1 = mk('input', 'field'); p1.id = 'syncPass'; p1.type = 'password'; p1.placeholder = '同步密碼'; p1.setAttribute('aria-label', '同步密碼'); p1.autocomplete = 'current-password';
+        const p2 = mk('input', 'field'); p2.id = 'syncPass2'; p2.type = 'password'; p2.placeholder = '第一次設定才要：再輸入一次密碼'; p2.setAttribute('aria-label', '再輸入一次密碼'); p2.autocomplete = 'new-password';
+        const msg = mk('p', 'muted', '');
+        msg.setAttribute('aria-live', 'polite');
+        body.append(url, p1, p2, msg);
+        const go = btn('開始同步', 'primary', async () => {
+          go.disabled = true;
+          msg.textContent = '正在連線並產生加密金鑰，可能要幾秒……';
+          await new Promise(r => setTimeout(r, 40));
+          try {
+            const r = await Sync.connect(url.value, p1.value, p2.value);
+            toast(r.joined ? '已連上雲端，正在下載筆記' : '已建立雲端空間，正在上傳筆記');
+            closeSheet();
+            route();
+          } catch (e) { msg.textContent = e.message || '連線失敗'; go.disabled = false; }
+        });
+        act.append(btn('取消', '', closeSheet), go);
+      } else {
+        const s = Sync.status;
+        const line = mk('p', '', '');
+        const upd = () => {
+          const stat = { ok: '已同步', syncing: '同步中…', idle: '準備中…', offline: '離線，之後會自動重試', error: '有問題' }[s.state] || '';
+          line.textContent = '狀態：' + stat + (s.last ? '　上次同步 ' + fmt(s.last) : '') + '　待上傳 ' + Sync.pending() + ' 項';
+        };
+        upd();
+        const err = mk('p', 'muted', s.msg || '');
+        const use = mk('p', 'muted', '正在查詢雲端用量……');
+        Sync.stats().then(r => { use.textContent = '雲端已用 ' + (r.bytes / 1048576).toFixed(1) + ' MB（' + r.notes + ' 篇筆記、' + r.images + ' 張圖片）。免費的資料庫上限約 500 MB。'; }).catch(() => { use.textContent = ''; });
+        body.append(line, err, mk('p', 'muted', '伺服器：' + Sync.url), use,
+          mk('p', 'muted', '會在你停筆約 15 秒後、回到這個頁面時，以及每 5 分鐘自動同步。兩台裝置同時改了同一篇，舊的版本會存成「衝突副本」。'));
+        const unsub = () => { upd(); err.textContent = Sync.status.msg || ''; };
+        Sync.listen(unsub);
+        act.append(
+          btn('停用這台的同步', 'danger', () => confirmOff()),
+          btn('立即同步', 'primary', async () => { await Sync.syncNow('manual'); draw(); }),
+          btn('關閉', '', closeSheet));
+      }
+    };
+    draw();
+  });
+}
+function confirmOff() {
+  openSheet('停用同步', (body, act) => {
+    body.append(mk('p', '', '這台裝置會停止同步，裝置上的筆記和圖片都會保留。雲端的資料不會被刪除，之後可以再連回來。'),
+      mk('p', 'muted', '如果想連雲端資料一起清掉、重新設定密碼，請選「清除雲端資料」。'));
+    act.append(btn('取消', '', openSync),
+      btn('清除雲端資料', 'danger', async () => { try { await Sync.resetCloud(); toast('已清除雲端資料並停用同步'); closeSheet(); } catch (e) { toast(e.message || '清除失敗'); } }),
+      btn('只停用這台', 'primary', async () => { await Sync.disconnect(); toast('已停用同步'); closeSheet(); }));
+  });
+}
+btnSync.addEventListener('click', openSync);
+
+/* ---------- 配色：夜間、暖燈、白天 ---------- */
+const SKINS = ['night', 'warm', 'day'], SKIN_NAME = { night: '夜間', warm: '暖燈', day: '白天' };
+const root = document.documentElement;
+function curSkin() {
+  if (root.dataset.skin) return root.dataset.skin;
+  if (root.dataset.theme === 'light') return 'day';
+  if (root.dataset.theme === 'dark') return 'night';
+  return matchMedia('(prefers-color-scheme: light)').matches ? 'day' : 'night';
+}
+function paintSkinButtons() { document.querySelectorAll('.js-skin').forEach(b => { b.textContent = (b.closest('.topbar') ? '' : '配色：') + SKIN_NAME[curSkin()]; }); }
+try { const s = localStorage.getItem('dango-skin'); if (SKINS.includes(s)) root.dataset.skin = s; } catch (e) { /* 忽略 */ }
+document.querySelectorAll('.js-skin').forEach(b => b.addEventListener('click', () => {
+  const next = SKINS[(SKINS.indexOf(curSkin()) + 1) % SKINS.length];
+  root.dataset.skin = next;
+  try { localStorage.setItem('dango-skin', next); } catch (e) { /* 忽略 */ }
+  paintSkinButtons();
+}));
+paintSkinButtons();
+
+setFs(fsNow);
+
+/* ---------- 啟動 ---------- */
+(async () => {
+  const d = await Store.init();
+  if (d && Array.isArray(d.notes)) state.notes = d.notes;
+  else { state.notes = seed(); saveSoon(); }
+  route();
+  Sync.init();
+})();
+
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* 忽略 */ }
+}
+})();
+</script>
+
+</body>
+</html>
