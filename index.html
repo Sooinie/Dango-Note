@@ -34,6 +34,10 @@
   --note-soft: rgba(243, 213, 138, 0.16);
   --danger: #f29a9a;
   --code: #1f2133;
+  --hl-y: rgba(243, 213, 138, 0.38);
+  --hl-p: rgba(244, 174, 196, 0.36);
+  --hl-g: rgba(143, 217, 192, 0.34);
+  --hl-b: rgba(140, 180, 240, 0.36);
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
   --scrim: rgba(10, 10, 20, 0.6);
   --font-display: "Huninn", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
@@ -58,6 +62,10 @@
   --note-soft: rgba(240, 207, 134, 0.16);
   --danger: #ea9484;
   --code: #1d1916;
+  --hl-y: rgba(240, 207, 134, 0.38);
+  --hl-p: rgba(240, 160, 150, 0.34);
+  --hl-g: rgba(174, 209, 155, 0.34);
+  --hl-b: rgba(140, 175, 220, 0.34);
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
   --scrim: rgba(15, 10, 6, 0.6);
   color-scheme: dark;
@@ -78,6 +86,10 @@
     --note-soft: rgba(201, 138, 0, 0.16);
     --danger: #c23b3b;
     --code: #eeebf8;
+    --hl-y: rgba(250, 204, 21, 0.42);
+    --hl-p: rgba(244, 114, 182, 0.28);
+    --hl-g: rgba(52, 211, 153, 0.30);
+    --hl-b: rgba(96, 165, 250, 0.30);
     --shadow: 0 8px 28px rgba(60, 50, 110, 0.16);
     --scrim: rgba(40, 36, 70, 0.4);
     color-scheme: light;
@@ -98,6 +110,10 @@
   --note-soft: rgba(201, 138, 0, 0.16);
   --danger: #c23b3b;
   --code: #eeebf8;
+  --hl-y: rgba(250, 204, 21, 0.42);
+  --hl-p: rgba(244, 114, 182, 0.28);
+  --hl-g: rgba(52, 211, 153, 0.30);
+  --hl-b: rgba(96, 165, 250, 0.30);
   --shadow: 0 8px 28px rgba(60, 50, 110, 0.16);
   --scrim: rgba(40, 36, 70, 0.4);
   color-scheme: light;
@@ -160,6 +176,12 @@ input, textarea { font: inherit; color: inherit; }
   border-radius: 999px;
   padding: 0.55rem 1rem;
 }
+.row2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.views { display: flex; width: 100%; }
+.views button { flex: 1; padding-inline: 0.4rem; }
+.tagbar { display: flex; flex-wrap: wrap; gap: 6px; max-height: 9.5rem; overflow-y: auto; }
+.tagbar .chip { padding: 0.2rem 0.65rem; font-size: 0.8125rem; }
+.chip.on, .side .chip.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .search::placeholder, .title-input::placeholder, .field::placeholder { color: var(--muted); }
 .list { list-style: none; margin: 0; padding: 0 8px 8px; overflow-y: auto; flex: 1; display: grid; gap: 4px; align-content: start; }
 .item {
@@ -177,6 +199,23 @@ input, textarea { font: inherit; color: inherit; }
 .it-title { font-family: var(--font-display); font-size: 1.05rem; overflow-wrap: anywhere; }
 .it-snip { color: var(--muted); font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .it-date { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.list > li { padding-left: calc(var(--d, 0) * 14px); }
+.it-tags { color: var(--mint); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.frow { display: flex; align-items: center; gap: 2px; }
+.frow.plain { padding: 8px 12px 2px; color: var(--muted); font-size: 0.8125rem; justify-content: space-between; }
+.fold { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; border-radius: 12px; padding: 8px 10px; text-align: left; }
+.fold:hover, .fmore:hover { background: var(--surface-2); }
+.car2 { width: 1em; color: var(--muted); flex: none; }
+.flabel { font-family: var(--font-display); overflow-wrap: anywhere; min-width: 0; }
+.fc { margin-left: auto; color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; padding-left: 8px; }
+.fmore { flex: none; border: 0; background: none; border-radius: 12px; padding: 6px 12px; color: var(--muted); font-size: 1.1rem; line-height: 1; }
+.nmeta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-bottom: 10px; }
+.nmeta .chip { padding: 0.2rem 0.7rem; font-size: 0.8125rem; }
+.nmeta .fchip { color: var(--fg); }
+.tagchip { display: inline-flex; align-items: center; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; font-size: 0.8125rem; color: var(--mint); }
+.tg-name, .tg-x { border: 0; background: none; color: inherit; padding: 0.2rem 0.2rem 0.2rem 0.7rem; border-radius: 999px; }
+.tg-x { padding: 0.2rem 0.65rem 0.2rem 0.3rem; color: var(--muted); }
+.tg-x:hover { color: var(--danger); }
 .none { padding: 16px 12px; color: var(--muted); font-size: 0.9rem; }
 .side-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
 
@@ -197,7 +236,7 @@ input, textarea { font: inherit; color: inherit; }
 .back { display: none; }
 .seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
 .seg button { border: 0; background: none; border-radius: 999px; padding: 0.35rem 0.85rem; color: var(--muted); }
-.seg button[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); }
+.seg button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
 
 .btn { border: 0; border-radius: 999px; padding: 0.6rem 1.15rem; background: var(--surface-2); }
 .btn:hover { filter: brightness(1.08); }
@@ -222,6 +261,7 @@ input, textarea { font: inherit; color: inherit; }
 
 .toolbar {
   display: flex;
+  align-items: center;
   gap: 8px;
   overflow-x: auto;
   padding: 8px 0 10px;
@@ -403,6 +443,38 @@ textarea.field { line-height: 1.6; resize: vertical; }
   .scrim { align-items: center; }
   .sheet { border-radius: 26px; }
 }
+
+/* ---------- 文字格式 ---------- */
+.reader mark.hl { color: inherit; background: var(--hl-y); padding: 0.05em 0.18em; border-radius: 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.reader mark.hl-p { background: var(--hl-p); }
+.reader mark.hl-g { background: var(--hl-g); }
+.reader mark.hl-b { background: var(--hl-b); }
+.reader u { text-decoration-thickness: 1.5px; text-underline-offset: 0.18em; }
+.reader del { text-decoration-thickness: 1.5px; color: var(--muted); }
+
+/* ---------- 工具列、下拉選單、語法速查 ---------- */
+.toolbar .tb-sq { min-width: 2.3rem; padding: 0.3rem 0.5rem; text-align: center; }
+.f-b { font-weight: 700; }
+.f-i { font-style: italic; font-family: Georgia, "Times New Roman", serif; }
+.f-u { text-decoration: underline; }
+.f-s { text-decoration: line-through; }
+.f-h { background-image: linear-gradient(var(--hl-y), var(--hl-y)); background-repeat: no-repeat; background-position: 38% 80%; background-size: 52% 5px; }
+.tsep { flex: none; width: 1px; align-self: stretch; margin: 4px 2px; background: var(--line); }
+.car { display: inline-block; width: 0; height: 0; margin-left: 0.45em; border: 4px solid transparent; border-top-color: currentColor; border-bottom-width: 0; vertical-align: 0.12em; }
+.menu { position: fixed; z-index: 35; min-width: 13.5rem; max-width: calc(100vw - 16px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 6px; box-shadow: var(--shadow); }
+.mi { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: none; border-radius: 12px; padding: 0.55rem 0.8rem; }
+.mi:hover, .mi:focus-visible { background: var(--surface-2); }
+.mi-l { flex: 1; }
+.mi-h { color: var(--muted); font-family: var(--font-mono); font-size: 0.8125rem; }
+.sw { flex: none; width: 1.15rem; height: 1.15rem; border-radius: 6px; border: 1px solid var(--line); background-color: var(--surface-2); }
+.sw-y { background-image: linear-gradient(var(--hl-y), var(--hl-y)); }
+.sw-p { background-image: linear-gradient(var(--hl-p), var(--hl-p)); }
+.sw-g { background-image: linear-gradient(var(--hl-g), var(--hl-g)); }
+.sw-b { background-image: linear-gradient(var(--hl-b), var(--hl-b)); }
+.syn { display: grid; grid-template-columns: minmax(6.5rem, max-content) minmax(0, 1fr); gap: 8px 14px; align-items: baseline; }
+.syn code { font-family: var(--font-mono); background: var(--code); padding: 0.1em 0.45em; border-radius: 6px; font-size: 0.875rem; overflow-wrap: anywhere; }
+.syn-l { color: var(--muted); font-size: 0.9rem; }
+
 /* ---------- 表格編輯器 ---------- */
 .tedit {
   position: fixed; inset: 0; z-index: 45; background: var(--bg);
@@ -451,8 +523,17 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
       <div class="brand">糰子筆記</div>
     </div>
     <div class="side-tools">
-      <button class="btn primary" id="btnNew" type="button">新增筆記</button>
-      <input class="search" id="search" type="search" placeholder="搜尋標題或內容" aria-label="搜尋筆記">
+      <div class="row2">
+        <button class="btn primary" id="btnNew" type="button">新增筆記</button>
+        <button class="btn" id="btnNewFolder" type="button">新資料夾</button>
+      </div>
+      <input class="search" id="search" type="search" placeholder="搜尋標題、內容、標籤" aria-label="搜尋筆記">
+      <div class="seg views" role="group" aria-label="清單檢視">
+        <button type="button" data-view="recent">最近</button>
+        <button type="button" data-view="folders">資料夾</button>
+        <button type="button" data-view="tags">標籤</button>
+      </div>
+      <div class="tagbar" id="tagbar" hidden></div>
     </div>
     <ul class="list" id="list"></ul>
     <div class="side-foot">
@@ -482,19 +563,21 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
     <div id="noteWrap" hidden>
       <input class="title-input" id="titleInput" type="text" placeholder="筆記標題" maxlength="80" autocomplete="off">
       <div class="meta" id="metaLine"></div>
+      <div class="nmeta" id="nmeta"></div>
       <div class="toolbar" id="toolbar" role="toolbar" aria-label="編輯工具" hidden>
-        <button class="chip" type="button" data-act="undo" aria-label="上一步" disabled>↶ 上一步</button>
-        <button class="chip" type="button" data-act="redo" aria-label="下一步" disabled>下一步 ↷</button>
-        <button class="chip" type="button" data-act="h2">大標題</button>
-        <button class="chip" type="button" data-act="h3">小標題</button>
-        <button class="chip" type="button" data-act="bold">粗體</button>
-        <button class="chip" type="button" data-act="ul">清單</button>
-        <button class="chip" type="button" data-act="task">待辦</button>
-        <button class="chip" type="button" data-act="link">內部連結</button>
-        <button class="chip" type="button" data-act="note">註解</button>
-        <button class="chip" type="button" data-act="image">圖片</button>
-        <button class="chip" type="button" data-act="table">表格</button>
-        <button class="chip" type="button" data-act="hr">分隔線</button>
+        <button class="chip tb-sq" type="button" data-act="undo" aria-label="上一步" title="上一步（Ctrl+Z）" disabled>↶</button>
+        <button class="chip tb-sq" type="button" data-act="redo" aria-label="下一步" title="下一步（Ctrl+Y）" disabled>↷</button>
+        <span class="tsep" aria-hidden="true"></span>
+        <button class="chip tb-sq f-b" type="button" data-act="bold" aria-label="粗體" title="粗體（Ctrl+B）">B</button>
+        <button class="chip tb-sq f-i" type="button" data-act="italic" aria-label="斜體" title="斜體（Ctrl+I）">I</button>
+        <button class="chip tb-sq f-u" type="button" data-act="underline" aria-label="底線" title="底線（Ctrl+U）">U</button>
+        <button class="chip tb-sq f-s" type="button" data-act="strike" aria-label="刪除線" title="刪除線（Ctrl+Shift+X）">S</button>
+        <button class="chip f-h" type="button" data-menu="hl" aria-haspopup="menu" aria-expanded="false">螢光筆<span class="car" aria-hidden="true"></span></button>
+        <span class="tsep" aria-hidden="true"></span>
+        <button class="chip" type="button" data-menu="block" aria-haspopup="menu" aria-expanded="false">段落<span class="car" aria-hidden="true"></span></button>
+        <button class="chip" type="button" data-menu="ins" aria-haspopup="menu" aria-expanded="false">插入<span class="car" aria-hidden="true"></span></button>
+        <span class="tsep" aria-hidden="true"></span>
+        <button class="chip" type="button" data-act="syntax">語法</button>
       </div>
       <input type="file" id="imgPick" accept="image/*" multiple hidden>
       <textarea class="editor" id="editor" placeholder="開始寫……" spellcheck="false" hidden></textarea>
@@ -794,7 +877,9 @@ function emph(s) {
   return s
     .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
-    .replace(/~~([^~\n]+?)~~/g, '<del>$1</del>');
+    .replace(/~~([^~\n]+?)~~/g, '<del>$1</del>')
+    .replace(/\+\+(?=\S)([^+\n]*?\S)\+\+/g, '<u>$1</u>')
+    .replace(/==(?:\{([ypgb])\})?(?=\S)([^=\n]*?\S)==/g, (m, c, t) => '<mark class="hl hl-' + (c || 'y') + '">' + t + '</mark>');
 }
 
 function inline(src, ctx) {
@@ -819,7 +904,7 @@ function inline(src, ctx) {
 }
 
 function plain(t) {
-  return t.replace(/!\[[^\]\n]*\]\(img:[a-z0-9]+\)/g, '圖片').replace(/\[\[|\]\]/g, '').replace(/\[([^\]]*)\]\^\([^)]*\)/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*`~]/g, '').trim();
+  return t.replace(/!\[[^\]\n]*\]\(img:[a-z0-9]+\)/g, '圖片').replace(/\[\[|\]\]/g, '').replace(/\[([^\]]*)\]\^\([^)]*\)/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/==(?:\{[ypgb]\})?|\+\+/g, '').replace(/[*`~]/g, '').trim();
 }
 
 function render(md, ctx) {
@@ -1008,11 +1093,115 @@ function uniqueTitle(base, exceptId) {
   while (state.notes.some(n => n.id !== exceptId && n.title.trim().toLowerCase() === k.toLowerCase())) k = t + ' ' + i++;
   return k;
 }
-function createNote(title, body) {
+function createNote(title, body, folder) {
   const n = { id: newId(), title: uniqueTitle(title), body: body || '', updated: Date.now() };
+  const f = normFolder(folder);
+  if (f) n.folder = f;
   state.notes.unshift(n);
   saveSoon();
   return n;
+}
+
+/* ---------- 資料夾與標籤 ---------- */
+// 資料夾只是筆記上的一個欄位（用 / 分層），沒有筆記的資料夾會自動消失；標籤是不含空白的短詞
+const normFolder = s => String(s || '').replace(/\\/g, '/').split('/').map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean).join('/').slice(0, 80);
+const normTag = s => String(s || '').trim().replace(/^[#＃]+/, '').replace(/[\s,，、]+/g, '').slice(0, 24);
+function normTags(a) {
+  const out = [];
+  for (const x of Array.isArray(a) ? a : []) {
+    const t = normTag(x);
+    if (t && !out.some(o => o.toLowerCase() === t.toLowerCase())) out.push(t);
+  }
+  return out.slice(0, 20);
+}
+const noteFolder = n => n.folder || '';
+const noteTags = n => n.tags || [];
+const sameTags = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+function setMeta(n, f, g) {
+  if (f) n.folder = f; else delete n.folder;
+  if (g && g.length) n.tags = g.slice(); else delete n.tags;
+}
+const ui = { view: 'recent', tag: '', shut: {} };
+try {
+  const u = JSON.parse(localStorage.getItem('dango-ui') || '{}');
+  if (['recent', 'folders', 'tags'].includes(u.view)) ui.view = u.view;
+  if (u.shut && typeof u.shut === 'object') ui.shut = u.shut;
+} catch (e) { /* 忽略 */ }
+const saveUi = () => { try { localStorage.setItem('dango-ui', JSON.stringify({ view: ui.view, shut: ui.shut })); } catch (e) { /* 忽略 */ } };
+const byTitle = (a, b) => a.title.localeCompare(b.title, 'zh-Hant');
+function touch(n) { n.updated = Date.now(); saveSoon(); renderList(); renderNoteMeta(); }
+
+function allFolders() {
+  const s = new Set();
+  for (const n of state.notes) {
+    const f = noteFolder(n);
+    if (!f) continue;
+    let p = '';
+    for (const seg of f.split('/')) { p = p ? p + '/' + seg : seg; s.add(p); }
+  }
+  return [...s].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+}
+function tagCounts() {
+  const m = new Map();
+  for (const n of state.notes) for (const t of noteTags(n)) m.set(t, (m.get(t) || 0) + 1);
+  return m;
+}
+function folderTree() {
+  const root = { path: '', name: '', kids: new Map(), notes: [] };
+  for (const n of state.notes) {
+    let node = root;
+    const f = noteFolder(n);
+    if (f) {
+      let p = '';
+      for (const seg of f.split('/')) {
+        p = p ? p + '/' + seg : seg;
+        if (!node.kids.has(seg)) node.kids.set(seg, { path: p, name: seg, kids: new Map(), notes: [] });
+        node = node.kids.get(seg);
+      }
+    }
+    node.notes.push(n);
+  }
+  return root;
+}
+const countAll = node => node.notes.length + [...node.kids.values()].reduce((s, k) => s + countAll(k), 0);
+function revealFolder(n) {
+  const f = n && noteFolder(n);
+  if (!f) return;
+  let p = '', ch = false;
+  for (const seg of f.split('/')) { p = p ? p + '/' + seg : seg; if (ui.shut[p]) { delete ui.shut[p]; ch = true; } }
+  if (ch) saveUi();
+}
+// 把 path 底下所有筆記（含子資料夾）的資料夾前綴換成 to；刪除資料夾就是換成上一層
+function moveFolder(path, to) {
+  let c = 0;
+  for (const n of state.notes) {
+    const f = noteFolder(n);
+    if (f !== path && !f.startsWith(path + '/')) continue;
+    setMeta(n, normFolder(to + f.slice(path.length)), noteTags(n));
+    n.updated = Date.now();
+    c++;
+  }
+  if (c) { saveSoon(); renderMain(); }
+  return c;
+}
+function moveNote(n, f) {
+  f = normFolder(f);
+  if (f === noteFolder(n)) return;
+  setMeta(n, f, noteTags(n));
+  revealFolder(n);
+  touch(n);
+  toast(f ? '已放進「' + f + '」' : '已移出資料夾');
+}
+function addTags(n, list) {
+  const merged = normTags(noteTags(n).concat(list));
+  if (sameTags(merged, noteTags(n))) { toast('已經有這些標籤了'); return false; }
+  setMeta(n, noteFolder(n), merged);
+  touch(n);
+  return true;
+}
+function removeTag(n, t) {
+  setMeta(n, noteFolder(n), noteTags(n).filter(x => x !== t));
+  touch(n);
 }
 
 /* ---------- 存檔 ---------- */
@@ -1057,6 +1246,12 @@ function seed() {
 ## 註解
 在編輯模式選取一段文字，按「註解」並輸入內容。閱讀時點一下 [像這樣的文字]^(註解會浮在文字旁邊，不會跳到別的頁面。再點一下別處就會收起來。) 就能看到。
 
+## 文字格式
+++底線++、~~刪除線~~、==螢光筆==，還有粗體 **這樣** 和斜體 *這樣*。螢光筆有四種顏色：=={g}綠色==、=={p}粉色==、=={b}藍色==。編輯時工具列的「語法」按鈕有完整對照表。
+
+## 資料夾與標籤
+筆記標題下方可以設定資料夾和標籤。資料夾名稱用 / 分層，例如 學校/生物。清單上方可以切換「最近」「資料夾」「標籤」三種看法。
+
 ## 待辦與表格
 - [x] 試試看打勾
 - [ ] 這一項還沒完成
@@ -1066,8 +1261,8 @@ function seed() {
 | 表格 | 工具列的「表格」可以合併儲存格 |
 | 圖片 | 工具列的「圖片」，縮小後存在這台裝置 |
 | 離線使用 | 資料存在這台裝置的瀏覽器裡 |
-| 多裝置同步 | 還沒有，先用「備份與匯入」搬資料 |` },
-    { id: 'n-sample', title: '範例：光合作用', updated: t - 1000, seed: t - 1000, body:
+| 多裝置同步 | 清單下方的「同步」可以設定，需要自己的 Cloudflare 帳號 |` },
+    { id: 'n-sample', title: '範例：光合作用', updated: t - 1000, seed: t - 1000, folder: '範例', tags: ['生物', '筆記範例'], body:
 `光合作用是植物把光能轉成化學能的過程，主要發生在[葉綠體]^(植物細胞內含有葉綠素的胞器，是進行光合作用的場所。)。
 
 ## 兩個階段
@@ -1100,6 +1295,7 @@ function route() {
     state.cur = id;
     const n = cur();
     if (n) state.mode = n.body.trim() ? 'read' : 'edit';
+    revealFolder(n);
     hidePop(); hideToc();
     window.scrollTo(0, 0);
   }
@@ -1111,17 +1307,58 @@ function go(id) {
 
 /* ---------- 畫面 ---------- */
 let listRaf = 0;
-function renderList() {
-  cancelAnimationFrame(listRaf);
-  const q = state.q.trim().toLowerCase();
-  const arr = state.notes.slice().sort((a, b) => b.updated - a.updated)
-    .filter(n => !q || n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q));
-  listEl.innerHTML = arr.map(n =>
-    '<li><button type="button" class="item" data-id="' + esc(n.id) + '" aria-current="' + (n.id === state.cur) + '">' +
+function itemHtml(n, depth, showFolder) {
+  const tg = noteTags(n), f = noteFolder(n);
+  return '<li style="--d:' + depth + '"><button type="button" class="item" data-id="' + esc(n.id) + '" aria-current="' + (n.id === state.cur) + '">' +
     '<span class="it-title">' + esc(n.title) + '</span>' +
     '<span class="it-snip">' + esc(snip(n.body)) + '</span>' +
-    '<span class="it-date">' + fmt(n.updated) + '</span></button></li>').join('') ||
-    '<li class="none">' + (q ? '找不到符合的筆記。' : '還沒有筆記。按上面的「新增筆記」開始。') + '</li>';
+    (tg.length ? '<span class="it-tags">' + tg.map(t => '#' + esc(t)).join(' ') + '</span>' : '') +
+    '<span class="it-date">' + (showFolder && f ? esc(f) + ' · ' : '') + fmt(n.updated) + '</span></button></li>';
+}
+function folderRows(node, depth, out, isRoot) {
+  const kids = [...node.kids.values()].sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
+  for (const k of kids) {
+    const shut = !!ui.shut[k.path];
+    out.push('<li class="frow" style="--d:' + depth + '"><button type="button" class="fold" data-path="' + esc(k.path) + '" aria-expanded="' + !shut + '">' +
+      '<span class="car2" aria-hidden="true">' + (shut ? '▸' : '▾') + '</span><span class="flabel">' + esc(k.name) + '</span><span class="fc">' + countAll(k) + '</span></button>' +
+      '<button type="button" class="fmore" data-path="' + esc(k.path) + '" aria-label="' + esc(k.name) + ' 的選項">⋯</button></li>');
+    if (!shut) folderRows(k, depth + 1, out, false);
+  }
+  if (isRoot && kids.length && node.notes.length) out.push('<li class="frow plain" style="--d:0"><span class="flabel">未分類</span><span class="fc">' + node.notes.length + '</span></li>');
+  for (const n of node.notes.slice().sort(byTitle)) out.push(itemHtml(n, depth, false));
+}
+function renderList() {
+  cancelAnimationFrame(listRaf);
+  const q = state.q.trim().toLowerCase(), qt = q.replace(/^[#＃]+/, '');
+  const byNew = (a, b) => b.updated - a.updated;
+  document.querySelectorAll('.views button').forEach(v => v.setAttribute('aria-pressed', String(v.dataset.view === ui.view)));
+  const counts = tagCounts();
+  if (ui.tag && !counts.has(ui.tag)) ui.tag = '';
+  const tagbar = $('#tagbar');
+  tagbar.hidden = !(ui.view === 'tags' && !q && counts.size);
+  if (!tagbar.hidden) {
+    tagbar.innerHTML = '<button type="button" class="chip' + (ui.tag ? '' : ' on') + '" data-tag="">全部 ' + state.notes.length + '</button>' +
+      [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-Hant')).map(([t, c]) =>
+        '<button type="button" class="chip' + (ui.tag === t ? ' on' : '') + '" data-tag="' + esc(t) + '">#' + esc(t) + ' ' + c + '</button>').join('');
+  }
+  let html = '', none = '還沒有筆記。按上面的「新增筆記」開始。';
+  if (q) {
+    html = state.notes.filter(n => n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q) ||
+      noteFolder(n).toLowerCase().includes(q) || (qt && noteTags(n).some(t => t.toLowerCase().includes(qt))))
+      .sort(byNew).map(n => itemHtml(n, 0, true)).join('');
+    none = '找不到符合的筆記。';
+  } else if (ui.view === 'folders') {
+    const out = [];
+    folderRows(folderTree(), 0, out, true);
+    html = out.join('');
+    if (html && !state.notes.some(noteFolder)) html += '<li class="none">還沒有資料夾。按上面的「新資料夾」，或在筆記標題下方選資料夾。</li>';
+  } else if (ui.view === 'tags') {
+    html = state.notes.filter(n => !ui.tag || noteTags(n).includes(ui.tag)).sort(byNew).map(n => itemHtml(n, 0, true)).join('');
+    if (html && !counts.size) html += '<li class="none">還沒有標籤。打開一篇筆記，在標題下方按「+ 標籤」。</li>';
+  } else {
+    html = state.notes.slice().sort(byNew).map(n => itemHtml(n, 0, true)).join('');
+  }
+  listEl.innerHTML = html || '<li class="none">' + none + '</li>';
 }
 const listSoon = () => { cancelAnimationFrame(listRaf); listRaf = requestAnimationFrame(renderList); };
 
@@ -1142,9 +1379,11 @@ function renderMain() {
   if (!n) { fab.hidden = true; hideToc(); renderedId = null; renderList(); return; }
   if (renderedId !== n.id) { titleInput.value = n.title; ed.value = n.body; renderedId = n.id; histReset(); }
   ed.hidden = !edit; toolbar.hidden = !edit; reader.hidden = edit;
+  if (!edit) closeMenu();
   if (edit) { $('#backlinks').hidden = true; fab.hidden = true; hideToc(); autosize(); }
   else renderReader(n);
   updateMeta();
+  renderNoteMeta();
   renderList();
 }
 
@@ -1243,7 +1482,7 @@ titleInput.addEventListener('change', () => {
   titleInput.value = nt;
   if (nt === old) return;
   const from = '[[' + old + ']]', to = '[[' + nt + ']]';
-  for (const o of state.notes) if (o.body.includes(from)) o.body = o.body.split(from).join(to);
+  for (const o of state.notes) if (o.body.includes(from)) { o.body = o.body.split(from).join(to); o.updated = Date.now(); }
   n.title = nt;
   n.updated = Date.now();
   ed.value = n.body;
@@ -1251,11 +1490,41 @@ titleInput.addEventListener('change', () => {
   renderList();
 });
 listEl.addEventListener('click', e => {
+  const f = e.target.closest('.fold');
+  if (f) { const p = f.dataset.path; if (ui.shut[p]) delete ui.shut[p]; else ui.shut[p] = 1; saveUi(); renderList(); return; }
+  const m = e.target.closest('.fmore');
+  if (m) { folderMenu(m.dataset.path); return; }
   const b = e.target.closest('.item');
   if (b) go(b.dataset.id);
 });
 $('#search').addEventListener('input', e => { state.q = e.target.value; renderList(); });
-$('#btnNew').addEventListener('click', () => { const n = createNote(''); go(n.id); setTimeout(() => { titleInput.focus(); titleInput.select(); }, 60); });
+$('.views').addEventListener('click', e => {
+  const v = e.target.closest('button[data-view]');
+  if (!v) return;
+  ui.view = v.dataset.view; saveUi(); renderList();
+});
+$('#tagbar').addEventListener('click', e => {
+  const c = e.target.closest('button[data-tag]');
+  if (c) { ui.tag = c.dataset.tag; renderList(); }
+});
+function newNoteIn(folder) {
+  const n = createNote('', '', folder);
+  revealFolder(n);
+  go(n.id);
+  setTimeout(() => { titleInput.focus(); titleInput.select(); }, 60);
+}
+$('#btnNew').addEventListener('click', () => newNoteIn(''));
+$('#btnNewFolder').addEventListener('click', () => {
+  openSheet('新資料夾', (body, act) => {
+    body.append(mk('p', 'muted', '資料夾裡有筆記才會顯示，所以會順便幫你新增一篇。用 / 可以放進另一個資料夾，例如 學校/生物。'));
+    const input = mk('input', 'field'); input.type = 'text'; input.placeholder = '資料夾名稱'; input.maxLength = 80; input.autocomplete = 'off'; input.setAttribute('aria-label', '資料夾名稱');
+    body.append(input);
+    const ok = () => { const f = normFolder(input.value); if (!f) { toast('請輸入資料夾名稱'); return; } closeSheet(); newNoteIn(f); };
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+    act.append(btn('取消', '', closeSheet), btn('建立', 'primary', ok));
+    setTimeout(() => input.focus(), 40);
+  });
+});
 $('#btnBack').addEventListener('click', () => { location.hash = ''; });
 $('#segRead').addEventListener('click', () => { state.mode = 'read'; renderMain(); });
 $('#segEdit').addEventListener('click', () => { state.mode = 'edit'; renderMain(); histReset(); ed.focus(); });
@@ -1284,39 +1553,190 @@ function put(text, s, e, innerStart, innerEnd, quiet) {
   ed.dispatchEvent(new Event('input', { bubbles: true }));
   remember();
 }
-function wrap(before, after, placeholder) {
-  const picked = ed.value.slice(sel.s, sel.e) || placeholder;
-  put(before + picked + after, sel.s, sel.e, before.length, before.length + picked.length);
+/* ---------- 套用格式：行內（粗體、斜體、底線、刪除線、螢光筆）與整行（標題、清單、引用） ---------- */
+// 同一種格式再按一次會取消；選到多行時每一行各自包起來（因為這些標記不能跨行）
+function wrapLines(text, open, close) {
+  return text.split('\n').map(l => (l.trim() ? l.replace(/^(\s*)([\s\S]*?)(\s*)$/, (m, a, b, c) => a + open + b + close + c) : l)).join('\n');
 }
-function prefixLines(prefix) {
+function fmt2(open, close, placeholder) {
+  const v = ed.value, s = sel.s, e = sel.e;
+  if (s === e) { put(open + placeholder + close, s, e, open.length, open.length + placeholder.length); return; }
+  const picked = v.slice(s, e);
+  const single = open === '*';   // 斜體的 * 不要誤拆粗體的 **
+  if (picked.length > open.length + close.length && picked.startsWith(open) && picked.endsWith(close) && !(single && (picked.startsWith('**') || picked.endsWith('**')))) {
+    const inner = picked.slice(open.length, picked.length - close.length);
+    if (!inner.includes(close)) { put(inner, s, e, 0, inner.length); return; }
+  }
+  if (v.slice(s - open.length, s) === open && v.slice(e, e + close.length) === close && !(single && (v[s - 2] === '*' || v[e + 1] === '*'))) {
+    put(picked, s - open.length, e + close.length, 0, picked.length);
+    return;
+  }
+  const out = wrapLines(picked, open, close);
+  put(out, s, e, 0, out.length);
+}
+function hl(color) {
+  const v = ed.value, s = sel.s, e = sel.e;
+  const open = color === 'y' ? '==' : '=={' + color + '}';
+  if (s === e) { put(open + '螢光筆==', s, e, open.length, open.length + 3); return; }
+  const picked = v.slice(s, e);
+  const m = /^==(?:\{([ypgb])\})?((?:(?!==)[\s\S])+)==$/.exec(picked);
+  if (m) {
+    if ((m[1] || 'y') === color) put(m[2], s, e, 0, m[2].length);
+    else put(open + m[2] + '==', s, e, open.length, open.length + m[2].length);
+    return;
+  }
+  const mb = /==(?:\{([ypgb])\})?$/.exec(v.slice(Math.max(0, s - 6), s));
+  if (mb && v.slice(e, e + 2) === '==') {
+    const from = s - mb[0].length;
+    if ((mb[1] || 'y') === color) put(picked, from, e + 2, 0, picked.length);
+    else put(open + picked + '==', from, e + 2, open.length, open.length + picked.length);
+    return;
+  }
+  const out = wrapLines(picked, open, '==');
+  put(out, s, e, 0, out.length);
+}
+const LINE_RE = { h2: /^##\s+/, h3: /^###\s+/, h4: /^####\s+/, quote: /^>\s?/, ul: /^[-*+]\s+(?!\[[ xX]\]\s)/, ol: /^\d+[.)]\s+/, task: /^[-*+]\s+\[[ xX]\]\s+/ };
+const LINE_PRE = { h2: () => '## ', h3: () => '### ', h4: () => '#### ', quote: () => '> ', ul: () => '- ', ol: i => i + '. ', task: () => '- [ ] ' };
+const LINE_STRIP = /^(#{1,6}\s+|>\s?|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+[.)]\s+)/;
+function lineTool(kind) {
   const v = ed.value;
   const s = v.lastIndexOf('\n', sel.s - 1) + 1;
-  let e = sel.e > sel.s && v[sel.e - 1] === '\n' ? sel.e - 1 : sel.e;
-  e = v.indexOf('\n', e);
+  const e0 = sel.e > sel.s && v[sel.e - 1] === '\n' ? sel.e - 1 : sel.e;
+  let e = v.indexOf('\n', e0);
   if (e < 0) e = v.length;
-  const out = v.slice(s, e).split('\n').map(l => prefix + l.replace(/^(#{1,6}\s+|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/, '')).join('\n');
+  const lines = v.slice(s, e).split('\n');
+  const filled = lines.filter(l => l.trim());
+  const off = filled.length > 0 && filled.every(l => LINE_RE[kind].test(l));
+  let i = 0;
+  const out = lines.map(l => {
+    if (!l.trim() && lines.length > 1) return l;
+    const bare = l.replace(LINE_STRIP, '');
+    if (off) return bare;
+    return LINE_PRE[kind](++i) + bare;
+  }).join('\n');
   put(out, s, e);
 }
-toolbar.addEventListener('mousedown', e => e.preventDefault());
-toolbar.addEventListener('click', e => {
-  const b = e.target.closest('[data-act]');
-  if (!b) return;
+function codeBlock() {
   const v = ed.value;
-  switch (b.dataset.act) {
-    case 'h2': prefixLines('## '); break;
-    case 'h3': prefixLines('### '); break;
-    case 'bold': wrap('**', '**', '粗體'); break;
-    case 'ul': prefixLines('- '); break;
-    case 'task': prefixLines('- [ ] '); break;
+  const s = v.lastIndexOf('\n', sel.s - 1) + 1;
+  let e = v.indexOf('\n', sel.e);
+  if (e < 0) e = v.length;
+  const body = v.slice(s, e);
+  put('```\n' + body + '\n```', s, e, 4, 4 + body.length);
+}
+function runAct(act, color) {
+  const v = ed.value;
+  switch (act) {
+    case 'bold': fmt2('**', '**', '粗體'); break;
+    case 'italic': fmt2('*', '*', '斜體'); break;
+    case 'underline': fmt2('++', '++', '底線'); break;
+    case 'strike': fmt2('~~', '~~', '刪除線'); break;
+    case 'icode': fmt2('`', '`', '程式碼'); break;
+    case 'hl': hl(color || 'y'); break;
+    case 'h2': case 'h3': case 'h4': case 'quote': case 'ul': case 'ol': case 'task': lineTool(act); break;
+    case 'code': codeBlock(); break;
+    case 'hr': put((sel.s > 0 && v[sel.s - 1] !== '\n' ? '\n' : '') + '---\n', sel.s, sel.e); break;
     case 'link': pickLink(); break;
     case 'note': addNote(); break;
     case 'table': openTable(); break;
     case 'image': $('#imgPick').click(); break;
     case 'undo': histGo(-1); break;
     case 'redo': histGo(1); break;
-    case 'hr': put((sel.s > 0 && v[sel.s - 1] !== '\n' ? '\n' : '') + '---\n', sel.s, sel.e); break;
+    case 'syntax': openSyntax(); break;
   }
+}
+
+/* ---------- 工具列與下拉選單 ---------- */
+const MENUS = {
+  hl: [
+    { act: 'hl', color: 'y', label: '黃色' }, { act: 'hl', color: 'p', label: '粉紅' },
+    { act: 'hl', color: 'g', label: '綠色' }, { act: 'hl', color: 'b', label: '藍色' }
+  ],
+  block: [
+    { act: 'h2', label: '大標題', hint: '##' }, { act: 'h3', label: '小標題', hint: '###' }, { act: 'h4', label: '更小的標題', hint: '####' },
+    { act: 'quote', label: '引用', hint: '>' }, { act: 'ul', label: '項目清單', hint: '-' }, { act: 'ol', label: '編號清單', hint: '1.' },
+    { act: 'task', label: '待辦清單', hint: '- [ ]' }, { act: 'code', label: '程式碼區塊', hint: '```' }, { act: 'hr', label: '分隔線', hint: '---' }
+  ],
+  ins: [
+    { act: 'link', label: '內部連結', hint: '[[標題]]' }, { act: 'note', label: '註解', hint: '[字]^(註)' },
+    { act: 'image', label: '圖片', hint: '' }, { act: 'table', label: '表格', hint: '' }, { act: 'icode', label: '行內程式碼', hint: '`字`' }
+  ]
+};
+const menuEl = mk('div', 'menu');
+menuEl.id = 'menu'; menuEl.setAttribute('role', 'menu'); menuEl.hidden = true;
+document.body.append(menuEl);
+let menuBtn = null;
+function closeMenu() {
+  menuEl.hidden = true;
+  if (menuBtn) { menuBtn.setAttribute('aria-expanded', 'false'); menuBtn = null; }
+}
+function openMenu(b, key) {
+  if (menuBtn === b) { closeMenu(); return; }
+  closeMenu();
+  menuEl.replaceChildren();
+  for (const it of MENUS[key]) {
+    const mi = mk('button', 'mi');
+    mi.type = 'button'; mi.setAttribute('role', 'menuitem'); mi.dataset.act = it.act;
+    if (it.color) { mi.dataset.color = it.color; mi.append(mk('span', 'sw sw-' + it.color)); }
+    mi.append(mk('span', 'mi-l', it.label));
+    if (it.hint) mi.append(mk('span', 'mi-h', it.hint));
+    menuEl.append(mi);
+  }
+  menuEl.hidden = false;
+  const r = b.getBoundingClientRect();
+  const top = r.bottom + 6;
+  menuEl.style.top = top + 'px';
+  menuEl.style.maxHeight = Math.max(160, innerHeight - top - 16) + 'px';
+  menuEl.style.left = Math.min(Math.max(8, r.left), Math.max(8, innerWidth - menuEl.offsetWidth - 8)) + 'px';
+  b.setAttribute('aria-expanded', 'true');
+  menuBtn = b;
+}
+menuEl.addEventListener('mousedown', e => e.preventDefault());
+menuEl.addEventListener('click', e => {
+  const mi = e.target.closest('.mi');
+  if (!mi) return;
+  closeMenu();
+  runAct(mi.dataset.act, mi.dataset.color);
 });
+document.addEventListener('click', e => { if (menuBtn && !e.target.closest('#menu') && !e.target.closest('[data-menu]')) closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuBtn) closeMenu(); });
+window.addEventListener('scroll', () => { if (menuBtn) closeMenu(); }, { passive: true });
+window.addEventListener('resize', closeMenu);
+toolbar.addEventListener('mousedown', e => e.preventDefault());
+toolbar.addEventListener('click', e => {
+  const m = e.target.closest('[data-menu]');
+  if (m) { openMenu(m, m.dataset.menu); return; }
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  closeMenu();
+  runAct(b.dataset.act);
+});
+
+/* ---------- 語法速查 ---------- */
+function openSyntax() {
+  const ROWS = [
+    ['粗體', '**文字**'], ['斜體', '*文字*'], ['底線', '++文字++'], ['刪除線', '~~文字~~'],
+    ['螢光筆（黃）', '==文字=='], ['螢光筆（綠、粉紅、藍）', '=={g}文字==　=={p}文字==　=={b}文字=='],
+    ['大標題、小標題', '## 標題　### 標題'], ['引用', '> 引用的話'], ['項目清單', '- 項目'], ['編號清單', '1. 項目'],
+    ['待辦', '- [ ] 事項'], ['分隔線', '---'], ['行內程式碼', '`文字`'],
+    ['內部連結', '[[筆記標題]]'], ['註解', '[要註解的字]^(註解內容)'], ['外部連結', '[文字](https://網址)']
+  ];
+  const KEYS = [
+    ['粗體、斜體、底線', 'Ctrl+B、Ctrl+I、Ctrl+U'], ['刪除線', 'Ctrl+Shift+X'], ['螢光筆（黃）', 'Ctrl+Shift+H'],
+    ['內部連結', 'Ctrl+K'], ['上一步、下一步', 'Ctrl+Z、Ctrl+Y']
+  ];
+  openSheet('語法速查', (body, act) => {
+    body.append(mk('p', 'muted', '不想記語法，用工具列的按鈕就好。選到文字再按一次同一個格式，會取消它。表格和圖片請用「插入」選單。'));
+    const g = mk('div', 'syn');
+    for (const [a, b] of ROWS) { g.append(mk('div', 'syn-l', a), mk('code', '', b)); }
+    body.append(g);
+    body.append(mk('p', 'muted', '快捷鍵（Mac 用 ⌘ 取代 Ctrl）'));
+    const k = mk('div', 'syn');
+    for (const [a, b] of KEYS) { k.append(mk('div', 'syn-l', a), mk('code', '', b)); }
+    body.append(k);
+    act.append(btn('關閉', 'primary', closeSheet));
+  });
+}
 
 /* ---------- 彈出視窗 ---------- */
 const scrim = $('#scrim'), sheetBody = $('#sheetBody'), sheetActions = $('#sheetActions');
@@ -1341,6 +1761,114 @@ function toast(msg) {
   clearTimeout(toastT);
   toastT = setTimeout(() => { t.hidden = true; }, 2400);
 }
+/* ---------- 筆記上方的資料夾與標籤 ---------- */
+function renderNoteMeta() {
+  const el = $('#nmeta'), n = cur();
+  if (!n) { el.replaceChildren(); return; }
+  const f = noteFolder(n);
+  const fb = mk('button', 'chip fchip', f || '未分類'); fb.type = 'button'; fb.title = '放進資料夾';
+  fb.setAttribute('aria-label', '資料夾：' + (f || '未分類') + '，按一下更換');
+  fb.addEventListener('click', pickFolder);
+  const els = [fb];
+  for (const t of noteTags(n)) {
+    const w = mk('span', 'tagchip');
+    const nm = mk('button', 'tg-name', '#' + t); nm.type = 'button'; nm.title = '看有這個標籤的筆記';
+    nm.addEventListener('click', () => { ui.view = 'tags'; ui.tag = t; state.q = ''; $('#search').value = ''; saveUi(); if (isWide()) renderList(); else location.hash = ''; });
+    const x = mk('button', 'tg-x', '×'); x.type = 'button'; x.setAttribute('aria-label', '移除標籤 ' + t);
+    x.addEventListener('click', () => removeTag(n, t));
+    w.append(nm, x); els.push(w);
+  }
+  const add = mk('button', 'chip', '+ 標籤'); add.type = 'button'; add.addEventListener('click', pickTags);
+  els.push(add);
+  el.replaceChildren(...els);
+}
+function pickFolder() {
+  const n = cur();
+  if (!n) return;
+  openSheet('放進資料夾', (body, act) => {
+    const input = mk('input', 'field'); input.type = 'search'; input.placeholder = '搜尋資料夾，或輸入新名稱（用 / 分層）'; input.autocomplete = 'off'; input.setAttribute('aria-label', '資料夾名稱');
+    const rows = mk('div', 'rows');
+    body.append(input, rows);
+    const pick = f => { closeSheet(); moveNote(n, f); };
+    const row = (label, f) => { const r = mk('button', 'row', label); r.type = 'button'; r.addEventListener('click', () => pick(f)); return r; };
+    const draw = () => {
+      const v = normFolder(input.value), q = v.toLowerCase(), all = allFolders(), els = [];
+      if (!q && noteFolder(n)) els.push(row('移出資料夾（回到未分類）', ''));
+      for (const f of all) if (!q || f.toLowerCase().includes(q)) els.push(row(f + (f === noteFolder(n) ? '（目前）' : ''), f));
+      if (v && !all.includes(v)) els.push(row('建立新資料夾：' + v, v));
+      if (!els.length) els.push(mk('p', 'muted', '還沒有資料夾，輸入名稱就能建立。'));
+      rows.replaceChildren(...els);
+    };
+    input.addEventListener('input', draw);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const v = normFolder(input.value); if (v) pick(v); } });
+    draw();
+    act.append(btn('取消', '', closeSheet));
+    setTimeout(() => input.focus(), 40);
+  });
+}
+function pickTags() {
+  const n = cur();
+  if (!n) return;
+  openSheet('加標籤', (body, act) => {
+    const input = mk('input', 'field'); input.type = 'text'; input.placeholder = '輸入標籤，多個用空白分開'; input.autocomplete = 'off'; input.setAttribute('aria-label', '標籤');
+    body.append(input);
+    const mine = new Set(noteTags(n));
+    const sug = [...tagCounts()].filter(([t]) => !mine.has(t)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-Hant')).slice(0, 30);
+    if (sug.length) {
+      body.append(mk('p', 'muted', '或選一個已經用過的：'));
+      const box = mk('div', 'chips');
+      for (const [t] of sug) { const c = mk('button', 'chip', '#' + t); c.type = 'button'; c.addEventListener('click', () => { closeSheet(); addTags(n, [t]); }); box.append(c); }
+      body.append(box);
+    }
+    const ok = () => {
+      const list = input.value.split(/[\s,，、]+/).filter(Boolean);
+      if (!list.length) { toast('請輸入標籤'); return; }
+      closeSheet(); addTags(n, list);
+    };
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+    act.append(btn('取消', '', closeSheet), btn('加入', 'primary', ok));
+    setTimeout(() => input.focus(), 40);
+  });
+}
+function folderMenu(path) {
+  const name = path.split('/').pop();
+  const cnt = state.notes.filter(n => { const f = noteFolder(n); return f === path || f.startsWith(path + '/'); }).length;
+  openSheet(name, (body, act) => {
+    body.append(mk('p', 'muted', (path.includes('/') ? path + '　' : '') + '共 ' + cnt + ' 篇筆記'));
+    const st = mk('div', 'stack');
+    st.append(
+      btn('在這裡新增筆記', '', () => { closeSheet(); newNoteIn(path); }),
+      btn('重新命名或移動', '', () => { closeSheet(); renameFolder(path); }),
+      btn('刪除資料夾', 'danger', () => { closeSheet(); deleteFolder(path); }));
+    body.append(st);
+    act.append(btn('關閉', '', closeSheet));
+  });
+}
+function renameFolder(path) {
+  openSheet('重新命名或移動', (body, act) => {
+    body.append(mk('p', 'muted', '裡面的筆記都會一起搬過去。用 / 可以放進另一個資料夾，例如 學校/生物。'));
+    const input = mk('input', 'field'); input.type = 'text'; input.value = path; input.maxLength = 80; input.autocomplete = 'off'; input.setAttribute('aria-label', '新的資料夾名稱');
+    body.append(input);
+    const ok = () => {
+      const to = normFolder(input.value);
+      if (!to) { toast('名稱不能是空的'); return; }
+      if (to === path) { closeSheet(); return; }
+      if (to.startsWith(path + '/')) { toast('不能搬到自己裡面'); return; }
+      closeSheet(); moveFolder(path, to); toast('已更新');
+    };
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+    act.append(btn('取消', '', closeSheet), btn('儲存', 'primary', ok));
+    setTimeout(() => { input.focus(); input.select(); }, 40);
+  });
+}
+function deleteFolder(path) {
+  const parent = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+  openSheet('刪除資料夾？', (body, act) => {
+    body.append(mk('p', '', '只會刪掉資料夾這個分類，裡面的筆記不會被刪除，會移到' + (parent ? '「' + parent + '」' : '「未分類」') + '。'));
+    act.append(btn('取消', '', closeSheet), btn('刪除資料夾', 'danger', () => { closeSheet(); moveFolder(path, parent); toast('資料夾已刪除，筆記都還在'); }));
+  });
+}
+
 async function copyText(src, okMsg, fallbackArea) {
   // src 可以是字串或 Promise；Safari 要求在點擊當下就開始寫入剪貼簿
   const p = Promise.resolve(src);
@@ -1457,8 +1985,19 @@ function histGo(d) {
 ed.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (k === 'z') { e.preventDefault(); histGo(e.shiftKey ? 1 : -1); }
-  else if (k === 'y') { e.preventDefault(); histGo(1); }
+  let act = null;
+  if (k === 'z') act = e.shiftKey ? 'redo' : 'undo';
+  else if (k === 'y') act = 'redo';
+  else if (k === 'b' && !e.shiftKey) act = 'bold';
+  else if (k === 'i' && !e.shiftKey) act = 'italic';
+  else if (k === 'u' && !e.shiftKey) act = 'underline';
+  else if (k === 'x' && e.shiftKey) act = 'strike';
+  else if (k === 'h' && e.shiftKey) act = 'hl';
+  else if (k === 'k' && !e.shiftKey) act = 'link';
+  if (!act) return;
+  e.preventDefault();
+  remember();
+  runAct(act, 'y');
 });
 
 /* ---------- 圖片：縮小後存進 IndexedDB，筆記裡只放 ![說明](img:編號) ---------- */
@@ -1838,8 +2377,9 @@ async function importJSON(text) {
       const ex = id && getNote(id);
       const upd = Number(x.updated) || Date.now();
       const body = x.body.replace(/\r\n?/g, '\n');
-      if (ex) { if (upd > ex.updated) { ex.title = x.title; ex.body = body; ex.updated = upd; c++; } }
-      else { state.notes.push({ id: id || newId(), title: uniqueTitle(x.title), body, updated: upd }); c++; }
+      const f = normFolder(x.folder), g = normTags(x.tags);
+      if (ex) { if (upd > ex.updated) { ex.title = x.title; ex.body = body; ex.updated = upd; setMeta(ex, f, g); c++; } }
+      else { const nn = { id: id || newId(), title: uniqueTitle(x.title), body, updated: upd }; setMeta(nn, f, g); state.notes.push(nn); c++; }
     }
     renderedId = null;
     saveSoon();
@@ -1957,10 +2497,13 @@ const Sync = (() => {
 
   /* ---------- 拉取（雲端 → 這台） ---------- */
   let bad = 0, conflicts = 0;
-  function addCopy(title, body) {
-    state.notes.unshift({ id: newId(), title: uniqueTitle(title + '（衝突副本）'), body, updated: Date.now() });
+  function addCopy(title, body, f, g) {
+    const c = { id: newId(), title: uniqueTitle(title + '（衝突副本）'), body, updated: Date.now() };
+    setMeta(c, f, g);
+    state.notes.unshift(c);
     conflicts++;
   }
+  const sameMeta = (n, p) => noteFolder(n) === p.f && sameTags(noteTags(n), p.g);
   async function applyOne(it) {
     const id = it.id, local = getNote(id);
     if (cfg.pushed[id] === it.updated) return false;   // 自己剛上傳的內容又傳回來，不用處理
@@ -1974,13 +2517,16 @@ const Sync = (() => {
     let p;
     try { p = JSON.parse(td.decode(await decrypt(id, it.data))); } catch (e) { bad++; return false; }
     if (!p || typeof p.t !== 'string' || typeof p.b !== 'string') { bad++; return false; }
+    p.f = normFolder(p.f); p.g = normTags(p.g);   // 舊版上傳的內容沒有這兩個欄位
     if (!local) {
       const title = uniqueTitle(p.t, id);
-      state.notes.unshift({ id, title, body: p.b, updated: it.updated });
+      const nn = { id, title, body: p.b, updated: it.updated };
+      setMeta(nn, p.f, p.g);
+      state.notes.unshift(nn);
       if (title === p.t) cfg.pushed[id] = it.updated;
       return true;
     }
-    if (local.title === p.t && local.body === p.b) {
+    if (local.title === p.t && local.body === p.b && sameMeta(local, p)) {
       const diff = local.updated !== it.updated;
       local.updated = it.updated;
       cfg.pushed[id] = it.updated;
@@ -1990,19 +2536,21 @@ const Sync = (() => {
     if (!dirty) {
       local.title = uniqueTitle(p.t, id);
       local.body = p.b;
+      setMeta(local, p.f, p.g);
       local.updated = it.updated;
       if (local.title === p.t) cfg.pushed[id] = it.updated;
       return true;
     }
     // 兩邊都改過：新的留著，舊的存成「衝突副本」，內容不會消失
     if (it.updated > local.updated) {
-      addCopy(local.title, local.body);
+      addCopy(local.title, local.body, noteFolder(local), noteTags(local));
       local.title = uniqueTitle(p.t, id);
       local.body = p.b;
+      setMeta(local, p.f, p.g);
       local.updated = it.updated;
       if (local.title === p.t) cfg.pushed[id] = it.updated;
     } else {
-      addCopy(p.t, p.b);
+      addCopy(p.t, p.b, p.f, p.g);
     }
     return true;
   }
@@ -2034,8 +2582,8 @@ const Sync = (() => {
     }
     for (const n of state.notes.slice()) {
       if (cfg.pushed[n.id] === n.updated) continue;
-      const snap = { id: n.id, updated: n.updated, t: n.title, b: n.body };
-      const data = await encrypt(snap.id, te.encode(JSON.stringify({ t: snap.t, b: snap.b })));
+      const snap = { id: n.id, updated: n.updated, t: n.title, b: n.body, f: noteFolder(n), g: noteTags(n).slice() };
+      const data = await encrypt(snap.id, te.encode(JSON.stringify({ t: snap.t, b: snap.b, f: snap.f, g: snap.g })));
       const r = await api('PUT', '/v1/item/' + snap.id, { text: data, headers: { 'X-Kind': 'n', 'X-Updated': String(snap.updated) } });
       if (r.stale) { stale = true; continue; }
       cfg.pushed[snap.id] = snap.updated;
