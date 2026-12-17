@@ -216,6 +216,40 @@ input, textarea { font: inherit; color: inherit; }
 .tg-name, .tg-x { border: 0; background: none; color: inherit; padding: 0.2rem 0.2rem 0.2rem 0.7rem; border-radius: 999px; }
 .tg-x { padding: 0.2rem 0.65rem 0.2rem 0.3rem; color: var(--muted); }
 .tg-x:hover { color: var(--danger); }
+.nmeta .dchip { color: var(--muted); font-variant-numeric: tabular-nums; }
+.reader a.ext { overflow-wrap: anywhere; }
+.reader a.imgfail { display: inline-block; margin: 0.4em 0; color: var(--muted); }
+.nimg.ext { min-height: 0; }
+.chip.fld::before { content: "▤ "; color: var(--muted); font-size: 0.75em; }
+.chip.on.fld::before { color: inherit; }
+.cal { padding: 2px 2px 8px; }
+.cal-h { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.cal-t { flex: 1; text-align: center; font-family: var(--font-display); font-size: 1.05rem; white-space: nowrap; }
+.cal-t small { color: var(--muted); font-family: var(--font-body, inherit); font-size: 0.75rem; }
+.calnav, .caltoday { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 0.2rem 0.7rem; }
+.calnav:hover, .caltoday:hover { border-color: var(--accent); }
+.cal-w, .cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-w span { text-align: center; color: var(--muted); font-size: 0.75rem; padding: 2px 0; }
+.cd { aspect-ratio: 1 / 1.05; border: 1px solid transparent; background: none; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; font-variant-numeric: tabular-nums; }
+.cd b { font-weight: 400; }
+.cd.empty { pointer-events: none; }
+.cd:hover { background: var(--surface-2); }
+.cd.today { border-color: var(--accent); }
+.cd.sel { background: var(--accent); color: var(--accent-fg); }
+.dots { display: flex; gap: 2px; height: 5px; }
+.dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.cd.sel .dots i { background: var(--accent-fg); }
+.dayhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px 2px; color: var(--muted); font-size: 0.875rem; }
+.dayhead .chip { background: var(--bg); }
+.memo { background: var(--surface-2); border: 1px solid var(--line); border-radius: 18px; padding: 8px 10px; margin-bottom: 6px; }
+.memo-h { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; }
+.memo-h b { font-family: var(--font-display); font-weight: 400; }
+.memo-x { border: 0; background: none; color: var(--muted); padding: 2px 8px; font-size: 1.1rem; }
+.mitem { display: flex; align-items: baseline; gap: 10px; width: 100%; text-align: left; border: 0; background: none; padding: 6px 4px; border-radius: 10px; }
+.mitem:hover, .memo-all:hover { background: var(--surface); }
+.my { color: var(--muted); font-size: 0.8125rem; flex: none; min-width: 3.8em; }
+.mt { overflow-wrap: anywhere; min-width: 0; }
+.memo-all { border: 0; background: none; color: var(--muted); font-size: 0.8125rem; padding: 4px; border-radius: 10px; }
 .none { padding: 16px 12px; color: var(--muted); font-size: 0.9rem; }
 .side-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
 
@@ -532,6 +566,7 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
         <button type="button" data-view="recent">最近</button>
         <button type="button" data-view="folders">資料夾</button>
         <button type="button" data-view="tags">標籤</button>
+        <button type="button" data-view="calendar">月曆</button>
       </div>
       <div class="tagbar" id="tagbar" hidden></div>
     </div>
@@ -539,6 +574,7 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
     <div class="side-foot">
       <button class="chip js-skin" type="button" title="切換配色"></button>
       <button class="chip" id="btnSync" type="button">同步：未開啟</button>
+      <button class="chip" id="btnMemo" type="button">往年的今天</button>
       <button class="chip" id="btnBackup" type="button">備份與匯入</button>
     </div>
   </aside>
@@ -882,6 +918,8 @@ function emph(s) {
     .replace(/==(?:\{([ypgb])\})?(?=\S)([^=\n]*?\S)==/g, (m, c, t) => '<mark class="hl hl-' + (c || 'y') + '">' + t + '</mark>');
 }
 
+const IMG_EXT = /\.(?:png|jpe?g|gif|webp|avif|svg|bmp)(?:[?#].*)?$/i;
+const extImg = (alt, u) => '<img class="nimg ext" alt="' + esc(alt) + '" src="' + esc(u) + '" loading="lazy" referrerpolicy="no-referrer" data-src="' + esc(u) + '">';
 function inline(src, ctx) {
   const stash = [];
   const keep = h => { stash.push(h); return '\u0000' + (stash.length - 1) + '\u0000'; };
@@ -897,14 +935,26 @@ function inline(src, ctx) {
   });
   s = s.replace(/\[([^\[\]\n]+)\]\^\(([^)]*)\)/g, (m, t, note) =>
     keep('<span class="an" tabindex="0" role="button" aria-expanded="false" data-note="' + esc(note) + '">' + emph(esc(t)) + '</span>'));
+  // 整行只有一個圖片網址：直接顯示成圖片
+  const solo = /^\s*(https?:\/\/[^\s<>"'`]+)\s*$/.exec(s);
+  if (solo && IMG_EXT.test(solo[1])) return extImg('', solo[1]);
+  s = s.replace(/!\[([^\[\]\n]*)\]\((https?:\/\/[^\s)]+)\)/g, (m, alt, u) => keep(extImg(alt, u)));
   s = s.replace(/\[([^\[\]\n]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, (m, t, u) =>
-    keep('<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + '</a>'));
+    keep('<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + emph(esc(t)) + '</a>'));
+  // 直接貼上的網址自動變成連結（網址後面的標點不算在網址裡）
+  s = s.replace(/(^|[^A-Za-z0-9_\/.:@=-])(https?:\/\/[A-Za-z0-9\-._~:\/?#@!$&*+,;=%]+)/g, (m, pre, u) => {
+    let tail = '';
+    const t = /[.,;:!?]+$/.exec(u);
+    if (t) { tail = t[0]; u = u.slice(0, -tail.length); }
+    if (!/^https?:\/\/[^\/]+\./.test(u) && !/^https?:\/\/localhost/.test(u)) return m;
+    return pre + keep('<a class="ext" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(u) + '</a>') + tail;
+  });
   s = emph(esc(s));
   return s.replace(/\u0000(\d+)\u0000/g, (m, i) => stash[+i]);
 }
 
 function plain(t) {
-  return t.replace(/!\[[^\]\n]*\]\(img:[a-z0-9]+\)/g, '圖片').replace(/\[\[|\]\]/g, '').replace(/\[([^\]]*)\]\^\([^)]*\)/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/==(?:\{[ypgb]\})?|\+\+/g, '').replace(/[*`~]/g, '').trim();
+  return t.replace(/!\[[^\]\n]*\]\((?:img:[a-z0-9]+|https?:\/\/[^\s)]+)\)/g, '圖片').replace(/\[\[|\]\]/g, '').replace(/\[([^\]]*)\]\^\([^)]*\)/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/==(?:\{[ypgb]\})?|\+\+/g, '').replace(/[*`~]/g, '').trim();
 }
 
 function render(md, ctx) {
@@ -1093,8 +1143,9 @@ function uniqueTitle(base, exceptId) {
   while (state.notes.some(n => n.id !== exceptId && n.title.trim().toLowerCase() === k.toLowerCase())) k = t + ' ' + i++;
   return k;
 }
-function createNote(title, body, folder) {
-  const n = { id: newId(), title: uniqueTitle(title), body: body || '', updated: Date.now() };
+function createNote(title, body, folder, created) {
+  const now = Date.now();
+  const n = { id: newId(), title: uniqueTitle(title), body: body || '', updated: now, created: created || now };
   const f = normFolder(folder);
   if (f) n.folder = f;
   state.notes.unshift(n);
@@ -1115,19 +1166,43 @@ function normTags(a) {
   return out.slice(0, 20);
 }
 const noteFolder = n => n.folder || '';
+const noteCreated = n => n.created || n.updated;
+const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+const keyToDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmtDate = t => { const d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 const noteTags = n => n.tags || [];
 const sameTags = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 function setMeta(n, f, g) {
   if (f) n.folder = f; else delete n.folder;
   if (g && g.length) n.tags = g.slice(); else delete n.tags;
 }
-const ui = { view: 'recent', tag: '', shut: {} };
+const ui = { view: 'recent', tag: '', shut: {}, cf: '', memo: '', memoHide: '', day: dayKey(Date.now()), cal: { y: new Date().getFullYear(), m: new Date().getMonth() } };
 try {
   const u = JSON.parse(localStorage.getItem('dango-ui') || '{}');
-  if (['recent', 'folders', 'tags'].includes(u.view)) ui.view = u.view;
+  if (['recent', 'folders', 'tags', 'calendar'].includes(u.view)) ui.view = u.view;
   if (u.shut && typeof u.shut === 'object') ui.shut = u.shut;
+  if (typeof u.cf === 'string') ui.cf = u.cf;
+  if (typeof u.memo === 'string') ui.memo = u.memo;
+  if (typeof u.memoHide === 'string') ui.memoHide = u.memoHide;
 } catch (e) { /* 忽略 */ }
-const saveUi = () => { try { localStorage.setItem('dango-ui', JSON.stringify({ view: ui.view, shut: ui.shut })); } catch (e) { /* 忽略 */ } };
+const saveUi = () => { try { localStorage.setItem('dango-ui', JSON.stringify({ view: ui.view, shut: ui.shut, cf: ui.cf, memo: ui.memo, memoHide: ui.memoHide })); } catch (e) { /* 忽略 */ } };
+// 篩選條件：'' 全部、'f:資料夾'（含子資料夾）、't:標籤'
+const cfValid = cf => !cf || (cf.startsWith('f:') ? allFolders().includes(cf.slice(2)) : cf.startsWith('t:') && tagCounts().has(cf.slice(2)));
+const passCf = (n, cf) => {
+  if (!cf) return true;
+  const v = cf.slice(2);
+  if (cf[0] === 't') return noteTags(n).includes(v);
+  const f = noteFolder(n);
+  return f === v || f.startsWith(v + '/');
+};
+function cfChips(sel, attr) {
+  const on = v => (sel === v ? ' on' : '');
+  const a = (v, label, cls) => '<button type="button" class="chip' + (cls || '') + on(v) + '" ' + attr + '="' + esc(v) + '">' + label + '</button>';
+  return a('', '全部') +
+    allFolders().map(f => a('f:' + f, esc(f), ' fld')).join('') +
+    [...tagCounts()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'zh-Hant')).map(([t]) => a('t:' + t, '#' + esc(t))).join('');
+}
 const byTitle = (a, b) => a.title.localeCompare(b.title, 'zh-Hant');
 function touch(n) { n.updated = Date.now(); saveSoon(); renderList(); renderNoteMeta(); }
 
@@ -1231,7 +1306,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function seed() {
   const t = Date.now();
   return [
-    { id: 'n-welcome', title: '歡迎來到糰子筆記', updated: t, seed: t, body:
+    { id: 'n-welcome', title: '歡迎來到糰子筆記', updated: t, created: t, seed: t, body:
 `這幾篇是範例，看完可以直接刪掉。
 
 ## 寫筆記
@@ -1252,6 +1327,12 @@ function seed() {
 ## 資料夾與標籤
 筆記標題下方可以設定資料夾和標籤。資料夾名稱用 / 分層，例如 學校/生物。清單上方可以切換「最近」「資料夾」「標籤」三種看法。
 
+## 連結與圖片
+直接貼上網址，例如 https://example.com ，就會自動變成連結。想自己決定連結顯示的字，用「插入」選單的「網址連結」。圖片網址（結尾是 .jpg、.png 等）單獨貼在一行，就會直接顯示成圖片，不需要另外下載。
+
+## 月曆與往年的今天
+清單上方的「月曆」可以看每一天寫了哪些筆記，也能只看某個標籤或資料夾。筆記標題下方的日期可以改，補寫過去的日記就改成那一天。「往年的今天」會把幾年前同一天寫的筆記列出來。
+
 ## 待辦與表格
 - [x] 試試看打勾
 - [ ] 這一項還沒完成
@@ -1262,7 +1343,7 @@ function seed() {
 | 圖片 | 工具列的「圖片」，縮小後存在這台裝置 |
 | 離線使用 | 資料存在這台裝置的瀏覽器裡 |
 | 多裝置同步 | 清單下方的「同步」可以設定，需要自己的 Cloudflare 帳號 |` },
-    { id: 'n-sample', title: '範例：光合作用', updated: t - 1000, seed: t - 1000, folder: '範例', tags: ['生物', '筆記範例'], body:
+    { id: 'n-sample', title: '範例：光合作用', updated: t - 1000, created: t - 1000, seed: t - 1000, folder: '範例', tags: ['生物', '筆記範例'], body:
 `光合作用是植物把光能轉成化學能的過程，主要發生在[葉綠體]^(植物細胞內含有葉綠素的胞器，是進行光合作用的場所。)。
 
 ## 兩個階段
@@ -1327,6 +1408,62 @@ function folderRows(node, depth, out, isRoot) {
   if (isRoot && kids.length && node.notes.length) out.push('<li class="frow plain" style="--d:0"><span class="flabel">未分類</span><span class="fc">' + node.notes.length + '</span></li>');
   for (const n of node.notes.slice().sort(byTitle)) out.push(itemHtml(n, depth, false));
 }
+function calendarHtml() {
+  const { y, m } = ui.cal;
+  const notes = state.notes.filter(n => passCf(n, ui.cf));
+  const by = new Map();
+  for (const n of notes) { const k = dayKey(noteCreated(n)); if (!by.has(k)) by.set(k, []); by.get(k).push(n); }
+  const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), today = dayKey(Date.now());
+  const pre = y + '-' + p2(m + 1) + '-';
+  let monthCount = 0;
+  let g = '';
+  for (let i = 0; i < first.getDay(); i++) g += '<span class="cd empty"></span>';
+  for (let d = 1; d <= days; d++) {
+    const k = pre + p2(d), list = by.get(k) || [];
+    monthCount += list.length;
+    g += '<button type="button" class="cd' + (k === today ? ' today' : '') + (k === ui.day ? ' sel' : '') + '" data-day="' + k + '" aria-label="' + (m + 1) + '月' + d + '日' + (list.length ? '，' + list.length + ' 篇筆記' : '') + '" aria-pressed="' + (k === ui.day) + '">' +
+      '<b>' + d + '</b><span class="dots">' + '<i></i>'.repeat(Math.min(3, list.length)) + '</span></button>';
+  }
+  let h = '<li class="cal"><div class="cal-h"><button type="button" class="calnav" data-d="-1" aria-label="上個月">‹</button>' +
+    '<span class="cal-t">' + y + ' 年 ' + (m + 1) + ' 月<small>' + (monthCount ? '　' + monthCount + ' 篇' : '') + '</small></span>' +
+    '<button type="button" class="calnav" data-d="1" aria-label="下個月">›</button>' +
+    '<button type="button" class="caltoday">今天</button></div>' +
+    '<div class="cal-w">' + WEEK.map(w => '<span>' + w + '</span>').join('') + '</div><div class="cal-g">' + g + '</div></li>';
+  if (ui.day && ui.day.startsWith(pre)) {
+    const list = (by.get(ui.day) || []).slice().sort((a, b) => noteCreated(a) - noteCreated(b));
+    const dt = keyToDate(ui.day);
+    h += '<li class="dayhead"><span>' + (dt.getMonth() + 1) + ' 月 ' + dt.getDate() + ' 日　週' + WEEK[dt.getDay()] + '　' + list.length + ' 篇</span>' +
+      '<button type="button" class="chip calnew">在這天新增</button></li>';
+    h += list.map(n => itemHtml(n, 0, true)).join('') || '<li class="none">這天沒有' + (ui.cf ? '符合篩選的' : '') + '筆記。</li>';
+  } else {
+    h += '<li class="none">點一個日期，看那天寫的筆記。</li>';
+  }
+  return h;
+}
+function memoMatches() {
+  const out = [];
+  if (ui.memo === 'off') return out;
+  const f = cfValid(ui.memo) ? ui.memo : '';
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+  const leap = new Date(y, 1, 29).getMonth() === 1;
+  for (const n of state.notes) {
+    if (!passCf(n, f)) continue;
+    const c = new Date(noteCreated(n));
+    if (c.getFullYear() >= y) continue;
+    const same = c.getMonth() === m && c.getDate() === d;
+    const leapDay = !leap && c.getMonth() === 1 && c.getDate() === 29 && m === 1 && d === 28;
+    if (same || leapDay) out.push({ n, yrs: y - c.getFullYear() });
+  }
+  return out.sort((a, b) => a.yrs - b.yrs || byTitle(a.n, b.n));
+}
+function memoHtml() {
+  if (ui.memoHide === dayKey(Date.now())) return '';
+  const ms = memoMatches();
+  if (!ms.length) return '';
+  return '<li class="memo"><div class="memo-h"><b>往年的今天</b><button type="button" class="memo-x" aria-label="今天先不要顯示">×</button></div>' +
+    ms.slice(0, 5).map(x => '<button type="button" class="mitem" data-id="' + esc(x.n.id) + '"><span class="my">' + x.yrs + ' 年前</span><span class="mt">' + esc(x.n.title) + '</span></button>').join('') +
+    (ms.length > 5 ? '<button type="button" class="memo-all">還有 ' + (ms.length - 5) + ' 篇</button>' : '') + '</li>';
+}
 function renderList() {
   cancelAnimationFrame(listRaf);
   const q = state.q.trim().toLowerCase(), qt = q.replace(/^[#＃]+/, '');
@@ -1334,10 +1471,13 @@ function renderList() {
   document.querySelectorAll('.views button').forEach(v => v.setAttribute('aria-pressed', String(v.dataset.view === ui.view)));
   const counts = tagCounts();
   if (ui.tag && !counts.has(ui.tag)) ui.tag = '';
+  if (!cfValid(ui.cf)) ui.cf = '';
   const tagbar = $('#tagbar');
-  tagbar.hidden = !(ui.view === 'tags' && !q && counts.size);
+  const cal = ui.view === 'calendar' && !q;
+  tagbar.hidden = !((ui.view === 'tags' && !q && counts.size) || (cal && (counts.size || allFolders().length)));
   if (!tagbar.hidden) {
-    tagbar.innerHTML = '<button type="button" class="chip' + (ui.tag ? '' : ' on') + '" data-tag="">全部 ' + state.notes.length + '</button>' +
+    if (cal) tagbar.innerHTML = cfChips(ui.cf, 'data-cf');
+    else tagbar.innerHTML = '<button type="button" class="chip' + (ui.tag ? '' : ' on') + '" data-tag="">全部 ' + state.notes.length + '</button>' +
       [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-Hant')).map(([t, c]) =>
         '<button type="button" class="chip' + (ui.tag === t ? ' on' : '') + '" data-tag="' + esc(t) + '">#' + esc(t) + ' ' + c + '</button>').join('');
   }
@@ -1347,6 +1487,8 @@ function renderList() {
       noteFolder(n).toLowerCase().includes(q) || (qt && noteTags(n).some(t => t.toLowerCase().includes(qt))))
       .sort(byNew).map(n => itemHtml(n, 0, true)).join('');
     none = '找不到符合的筆記。';
+  } else if (ui.view === 'calendar') {
+    html = calendarHtml();
   } else if (ui.view === 'folders') {
     const out = [];
     folderRows(folderTree(), 0, out, true);
@@ -1356,7 +1498,7 @@ function renderList() {
     html = state.notes.filter(n => !ui.tag || noteTags(n).includes(ui.tag)).sort(byNew).map(n => itemHtml(n, 0, true)).join('');
     if (html && !counts.size) html += '<li class="none">還沒有標籤。打開一篇筆記，在標題下方按「+ 標籤」。</li>';
   } else {
-    html = state.notes.slice().sort(byNew).map(n => itemHtml(n, 0, true)).join('');
+    html = memoHtml() + state.notes.slice().sort(byNew).map(n => itemHtml(n, 0, true)).join('');
   }
   listEl.innerHTML = html || '<li class="none">' + none + '</li>';
 }
@@ -1489,7 +1631,34 @@ titleInput.addEventListener('change', () => {
   saveSoon();
   renderList();
 });
+function moveMonth(d) {
+  let { y, m } = ui.cal;
+  m += d;
+  while (m < 0) { m += 12; y--; }
+  while (m > 11) { m -= 12; y++; }
+  ui.cal = { y, m };
+  renderList();
+}
+function newNoteOn(key) {
+  const dt = keyToDate(key), now = new Date();
+  dt.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
+  const n = createNote('', '', ui.cf[0] === 'f' ? ui.cf.slice(2) : '', dt.getTime());
+  if (ui.cf[0] === 't') setMeta(n, '', [ui.cf.slice(2)]);
+  revealFolder(n);
+  go(n.id);
+  setTimeout(() => { titleInput.focus(); titleInput.select(); }, 60);
+}
 listEl.addEventListener('click', e => {
+  const cd = e.target.closest('.cd[data-day]');
+  if (cd) { ui.day = cd.dataset.day; renderList(); return; }
+  const nav = e.target.closest('.calnav');
+  if (nav) { moveMonth(+nav.dataset.d); return; }
+  if (e.target.closest('.caltoday')) { const n = new Date(); ui.cal = { y: n.getFullYear(), m: n.getMonth() }; ui.day = dayKey(n); renderList(); return; }
+  if (e.target.closest('.calnew')) { newNoteOn(ui.day); return; }
+  const mi = e.target.closest('.mitem');
+  if (mi) { go(mi.dataset.id); return; }
+  if (e.target.closest('.memo-x')) { ui.memoHide = dayKey(Date.now()); saveUi(); renderList(); return; }
+  if (e.target.closest('.memo-all')) { openMemo(); return; }
   const f = e.target.closest('.fold');
   if (f) { const p = f.dataset.path; if (ui.shut[p]) delete ui.shut[p]; else ui.shut[p] = 1; saveUi(); renderList(); return; }
   const m = e.target.closest('.fmore');
@@ -1505,7 +1674,9 @@ $('.views').addEventListener('click', e => {
 });
 $('#tagbar').addEventListener('click', e => {
   const c = e.target.closest('button[data-tag]');
-  if (c) { ui.tag = c.dataset.tag; renderList(); }
+  if (c) { ui.tag = c.dataset.tag; renderList(); return; }
+  const k = e.target.closest('button[data-cf]');
+  if (k) { ui.cf = k.dataset.cf; saveUi(); renderList(); }
 });
 function newNoteIn(folder) {
   const n = createNote('', '', folder);
@@ -1637,6 +1808,8 @@ function runAct(act, color) {
     case 'code': codeBlock(); break;
     case 'hr': put((sel.s > 0 && v[sel.s - 1] !== '\n' ? '\n' : '') + '---\n', sel.s, sel.e); break;
     case 'link': pickLink(); break;
+    case 'xlink': pickExtLink(false); break;
+    case 'ximg': pickExtLink(true); break;
     case 'note': addNote(); break;
     case 'table': openTable(); break;
     case 'image': $('#imgPick').click(); break;
@@ -1659,7 +1832,7 @@ const MENUS = {
   ],
   ins: [
     { act: 'link', label: '內部連結', hint: '[[標題]]' }, { act: 'note', label: '註解', hint: '[字]^(註)' },
-    { act: 'image', label: '圖片', hint: '' }, { act: 'table', label: '表格', hint: '' }, { act: 'icode', label: '行內程式碼', hint: '`字`' }
+    { act: 'xlink', label: '網址連結', hint: '[字](網址)' }, { act: 'image', label: '圖片（從裝置）', hint: '' }, { act: 'ximg', label: '網路圖片', hint: '![](網址)' }, { act: 'table', label: '表格', hint: '' }, { act: 'icode', label: '行內程式碼', hint: '`字`' }
   ]
 };
 const menuEl = mk('div', 'menu');
@@ -1719,7 +1892,7 @@ function openSyntax() {
     ['螢光筆（黃）', '==文字=='], ['螢光筆（綠、粉紅、藍）', '=={g}文字==　=={p}文字==　=={b}文字=='],
     ['大標題、小標題', '## 標題　### 標題'], ['引用', '> 引用的話'], ['項目清單', '- 項目'], ['編號清單', '1. 項目'],
     ['待辦', '- [ ] 事項'], ['分隔線', '---'], ['行內程式碼', '`文字`'],
-    ['內部連結', '[[筆記標題]]'], ['註解', '[要註解的字]^(註解內容)'], ['外部連結', '[文字](https://網址)']
+    ['內部連結', '[[筆記標題]]'], ['註解', '[要註解的字]^(註解內容)'], ['外部連結', '[文字](https://網址)　或直接貼網址'], ['網路圖片', '![說明](https://圖片網址)　或單獨一行貼圖片網址']
   ];
   const KEYS = [
     ['粗體、斜體、底線', 'Ctrl+B、Ctrl+I、Ctrl+U'], ['刪除線', 'Ctrl+Shift+X'], ['螢光筆（黃）', 'Ctrl+Shift+H'],
@@ -1769,7 +1942,10 @@ function renderNoteMeta() {
   const fb = mk('button', 'chip fchip', f || '未分類'); fb.type = 'button'; fb.title = '放進資料夾';
   fb.setAttribute('aria-label', '資料夾：' + (f || '未分類') + '，按一下更換');
   fb.addEventListener('click', pickFolder);
-  const els = [fb];
+  const db = mk('button', 'chip dchip', fmtDate(noteCreated(n))); db.type = 'button'; db.title = '修改這篇的日期';
+  db.setAttribute('aria-label', '建立日期：' + fmtDate(noteCreated(n)) + '，按一下修改');
+  db.addEventListener('click', pickDate);
+  const els = [db, fb];
   for (const t of noteTags(n)) {
     const w = mk('span', 'tagchip');
     const nm = mk('button', 'tg-name', '#' + t); nm.type = 'button'; nm.title = '看有這個標籤的筆記';
@@ -1781,6 +1957,102 @@ function renderNoteMeta() {
   const add = mk('button', 'chip', '+ 標籤'); add.type = 'button'; add.addEventListener('click', pickTags);
   els.push(add);
   el.replaceChildren(...els);
+}
+function pickDate() {
+  const n = cur();
+  if (!n) return;
+  openSheet('這篇筆記的日期', (body, act) => {
+    body.append(mk('p', 'muted', '月曆和「往年的今天」都是看這個日期。補寫過去的日記，就改成那一天。'));
+    const input = mk('input', 'field'); input.type = 'date'; input.value = dayKey(noteCreated(n)); input.setAttribute('aria-label', '日期');
+    body.append(input);
+    const ok = () => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(input.value)) { toast('請選一個日期'); return; }
+      const old = new Date(noteCreated(n)), dt = keyToDate(input.value);
+      dt.setHours(old.getHours(), old.getMinutes(), old.getSeconds());
+      closeSheet();
+      if (dt.getTime() === noteCreated(n)) return;
+      n.created = dt.getTime();
+      ui.cal = { y: dt.getFullYear(), m: dt.getMonth() }; ui.day = dayKey(dt);
+      touch(n);
+      toast('日期已更新');
+    };
+    act.append(btn('取消', '', closeSheet), btn('儲存', 'primary', ok));
+  });
+}
+function openMemo() {
+  openSheet('往年的今天', (body, act) => {
+    const box = mk('div', 'stack');
+    body.append(box);
+    const draw = () => {
+      const bar = mk('div', 'chips');
+      const chip = (v, label) => { const c = mk('button', 'chip' + (ui.memo === v ? ' on' : ''), label); c.type = 'button'; c.addEventListener('click', () => { ui.memo = v; saveUi(); renderList(); draw(); }); return c; };
+      bar.append(chip('', '全部筆記'));
+      for (const f of allFolders()) bar.append(chip('f:' + f, f));
+      for (const [t] of tagCounts()) bar.append(chip('t:' + t, '#' + t));
+      bar.append(chip('off', '關閉'));
+      const ms = memoMatches();
+      const rows = mk('div', 'rows');
+      if (ui.memo === 'off') rows.append(mk('p', 'muted', '已關閉，清單上不會出現提醒。'));
+      else if (!ms.length) rows.append(mk('p', 'muted', '今天還沒有往年寫的筆記。筆記滿一年之後，或把筆記的日期改到過去，就會出現在這裡。'));
+      for (const x of ms) { const r = mk('button', 'row', x.yrs + ' 年前　' + x.n.title); r.type = 'button'; r.addEventListener('click', () => { closeSheet(); go(x.n.id); }); rows.append(r); }
+      box.replaceChildren(mk('p', 'muted', '只提醒哪些筆記？（例如只看日記，工作筆記就不要出現）'), bar, rows);
+    };
+    draw();
+    act.append(btn('關閉', 'primary', closeSheet));
+  });
+}
+$('#btnMemo').addEventListener('click', openMemo);
+// 插入或修改外部連結／網路圖片；游標在既有連結上時會帶出原本的內容
+function linkAt(v, s, e) {
+  const ls = v.lastIndexOf('\n', s - 1) + 1;
+  let le = v.indexOf('\n', e); if (le < 0) le = v.length;
+  const re = /(!?)\[([^\[\]\n]*)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)|https?:\/\/[A-Za-z0-9\-._~:\/?#@!$&*+,;=%]+/g;
+  const line = v.slice(ls, le);
+  let m;
+  while ((m = re.exec(line))) {
+    const a = ls + m.index, z = a + m[0].length;
+    if (s <= z && e >= a) return { a, z, img: m[1] === '!', text: m[2] || '', url: m[3] || m[0], bare: !m[3] ? false : false, isBare: !m[3] };
+  }
+  return null;
+}
+const cleanUrl2 = u => {
+  u = String(u || '').trim();
+  if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(u)) u = 'https://' + u;
+  if (!/^(https?:\/\/\S+|mailto:\S+)$/.test(u)) return '';
+  return u.replace(/\)/g, '%29');
+};
+function pickExtLink(img) {
+  const range = { s: sel.s, e: sel.e };
+  const hit = linkAt(ed.value, range.s, range.e);
+  const picked = ed.value.slice(range.s, range.e);
+  const useHit = hit && (hit.img === !!img || (!hit.img && !img));
+  const ex = useHit ? hit : null;
+  openSheet(img ? (ex ? '修改網路圖片' : '插入網路圖片') : (ex ? '修改連結' : '插入網址連結'), (body, act) => {
+    const t = mk('input', 'field'); t.type = 'text'; t.id = 'lkText'; t.autocomplete = 'off';
+    t.placeholder = img ? '圖片說明（可以不填）' : '顯示的文字（不填就直接顯示網址）';
+    t.value = ex ? (ex.isBare ? '' : ex.text) : (/\n/.test(picked) ? '' : picked.trim());
+    t.setAttribute('aria-label', img ? '圖片說明' : '顯示的文字');
+    const u = mk('input', 'field'); u.type = 'url'; u.id = 'lkUrl'; u.autocomplete = 'off'; u.placeholder = img ? 'https://圖片網址' : 'https://網址';
+    u.value = ex ? ex.url : ''; u.setAttribute('aria-label', img ? '圖片網址' : '網址');
+    body.append(mk('p', 'muted', img ? '貼上圖片網址，會直接顯示在筆記裡。需要有網路才看得到。' : '顯示的文字可以自己改，點下去會開啟網址。'), t, u);
+    const ok = () => {
+      const url = cleanUrl2(u.value);
+      if (!url) { toast('網址要以 http:// 或 https:// 開頭'); return; }
+      const label = t.value.replace(/[\[\]\n]/g, ' ').trim();
+      let out;
+      if (img) out = '![' + label + '](' + url + ')';
+      else out = label ? '[' + label + '](' + url + ')' : url;
+      const a = ex ? ex.a : range.s, z = ex ? ex.z : range.e, v = ed.value;
+      if (img && !ex && a > 0 && v[a - 1] !== '\n') out = '\n' + out;
+      closeSheet();
+      put(out + (img && v[z] !== '\n' ? '\n' : ''), a, z);
+    };
+    [t, u].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }));
+    act.append(btn('取消', '', closeSheet));
+    if (ex) act.append(btn(img ? '移除圖片' : '移除連結', 'danger', () => { closeSheet(); put(ex.isBare ? ex.url : ex.text, ex.a, ex.z); }));
+    act.append(btn('確定', 'primary', ok));
+    setTimeout(() => (ex || !picked ? u : t).focus(), 40);
+  });
 }
 function pickFolder() {
   const n = cur();
@@ -2066,8 +2338,24 @@ $('#imgPick').addEventListener('change', async e => {
 });
 ed.addEventListener('paste', e => {
   const fs = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(f => /^image\//.test(f.type));
-  if (fs.length) { e.preventDefault(); insertImages(fs); }
+  if (fs.length) { e.preventDefault(); insertImages(fs); return; }
+  // 選取一段文字後貼上網址：變成 [選取的文字](網址)
+  const txt = ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').trim();
+  const s = ed.selectionStart, z = ed.selectionEnd, picked = ed.value.slice(s, z);
+  if (s !== z && /^https?:\/\/\S+$/.test(txt) && !/[\n\[\]]/.test(picked)) {
+    e.preventDefault();
+    put('[' + picked + '](' + txt.replace(/\)/g, '%29') + ')', s, z);
+  }
 });
+// 網路圖片載入失敗（沒網路、網址失效）時，換成可以點的連結，不留一個破圖
+reader.addEventListener('error', e => {
+  const im = e.target;
+  if (!im || !im.classList || !im.classList.contains('ext')) return;
+  const a = document.createElement('a');
+  a.href = im.dataset.src; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'ext imgfail';
+  a.textContent = '圖片載入失敗（可能沒有網路）：' + (im.alt || im.dataset.src);
+  im.replaceWith(a);
+}, true);
 reader.addEventListener('click', e => {
   const im = e.target.closest('img.nimg');
   if (!im || !im.src) return;
@@ -2377,9 +2665,9 @@ async function importJSON(text) {
       const ex = id && getNote(id);
       const upd = Number(x.updated) || Date.now();
       const body = x.body.replace(/\r\n?/g, '\n');
-      const f = normFolder(x.folder), g = normTags(x.tags);
-      if (ex) { if (upd > ex.updated) { ex.title = x.title; ex.body = body; ex.updated = upd; setMeta(ex, f, g); c++; } }
-      else { const nn = { id: id || newId(), title: uniqueTitle(x.title), body, updated: upd }; setMeta(nn, f, g); state.notes.push(nn); c++; }
+      const f = normFolder(x.folder), g = normTags(x.tags), cr = Number(x.created) > 0 ? Number(x.created) : upd;
+      if (ex) { if (upd > ex.updated) { ex.title = x.title; ex.body = body; ex.updated = upd; ex.created = cr; setMeta(ex, f, g); c++; } }
+      else { const nn = { id: id || newId(), title: uniqueTitle(x.title), body, updated: upd, created: cr }; setMeta(nn, f, g); state.notes.push(nn); c++; }
     }
     renderedId = null;
     saveSoon();
@@ -2497,13 +2785,13 @@ const Sync = (() => {
 
   /* ---------- 拉取（雲端 → 這台） ---------- */
   let bad = 0, conflicts = 0;
-  function addCopy(title, body, f, g) {
-    const c = { id: newId(), title: uniqueTitle(title + '（衝突副本）'), body, updated: Date.now() };
+  function addCopy(title, body, f, g, cr) {
+    const c = { id: newId(), title: uniqueTitle(title + '（衝突副本）'), body, updated: Date.now(), created: cr || Date.now() };
     setMeta(c, f, g);
     state.notes.unshift(c);
     conflicts++;
   }
-  const sameMeta = (n, p) => noteFolder(n) === p.f && sameTags(noteTags(n), p.g);
+  const sameMeta = (n, p) => noteFolder(n) === p.f && sameTags(noteTags(n), p.g) && (!p.c || p.c === noteCreated(n));
   async function applyOne(it) {
     const id = it.id, local = getNote(id);
     if (cfg.pushed[id] === it.updated) return false;   // 自己剛上傳的內容又傳回來，不用處理
@@ -2517,10 +2805,11 @@ const Sync = (() => {
     let p;
     try { p = JSON.parse(td.decode(await decrypt(id, it.data))); } catch (e) { bad++; return false; }
     if (!p || typeof p.t !== 'string' || typeof p.b !== 'string') { bad++; return false; }
-    p.f = normFolder(p.f); p.g = normTags(p.g);   // 舊版上傳的內容沒有這兩個欄位
+    p.f = normFolder(p.f); p.g = normTags(p.g);   // 舊版上傳的內容沒有這幾個欄位
+    p.c = Number(p.c) > 0 ? Number(p.c) : 0;
     if (!local) {
       const title = uniqueTitle(p.t, id);
-      const nn = { id, title, body: p.b, updated: it.updated };
+      const nn = { id, title, body: p.b, updated: it.updated, created: p.c || it.updated };
       setMeta(nn, p.f, p.g);
       state.notes.unshift(nn);
       if (title === p.t) cfg.pushed[id] = it.updated;
@@ -2537,20 +2826,22 @@ const Sync = (() => {
       local.title = uniqueTitle(p.t, id);
       local.body = p.b;
       setMeta(local, p.f, p.g);
+      if (p.c) local.created = p.c;
       local.updated = it.updated;
       if (local.title === p.t) cfg.pushed[id] = it.updated;
       return true;
     }
     // 兩邊都改過：新的留著，舊的存成「衝突副本」，內容不會消失
     if (it.updated > local.updated) {
-      addCopy(local.title, local.body, noteFolder(local), noteTags(local));
+      addCopy(local.title, local.body, noteFolder(local), noteTags(local), noteCreated(local));
       local.title = uniqueTitle(p.t, id);
       local.body = p.b;
       setMeta(local, p.f, p.g);
+      if (p.c) local.created = p.c;
       local.updated = it.updated;
       if (local.title === p.t) cfg.pushed[id] = it.updated;
     } else {
-      addCopy(p.t, p.b, p.f, p.g);
+      addCopy(p.t, p.b, p.f, p.g, p.c);
     }
     return true;
   }
@@ -2582,8 +2873,8 @@ const Sync = (() => {
     }
     for (const n of state.notes.slice()) {
       if (cfg.pushed[n.id] === n.updated) continue;
-      const snap = { id: n.id, updated: n.updated, t: n.title, b: n.body, f: noteFolder(n), g: noteTags(n).slice() };
-      const data = await encrypt(snap.id, te.encode(JSON.stringify({ t: snap.t, b: snap.b, f: snap.f, g: snap.g })));
+      const snap = { id: n.id, updated: n.updated, t: n.title, b: n.body, f: noteFolder(n), g: noteTags(n).slice(), c: noteCreated(n) };
+      const data = await encrypt(snap.id, te.encode(JSON.stringify({ t: snap.t, b: snap.b, f: snap.f, g: snap.g, c: snap.c })));
       const r = await api('PUT', '/v1/item/' + snap.id, { text: data, headers: { 'X-Kind': 'n', 'X-Updated': String(snap.updated) } });
       if (r.stale) { stale = true; continue; }
       cfg.pushed[snap.id] = snap.updated;
@@ -2796,6 +3087,7 @@ setFs(fsNow);
   const d = await Store.init();
   if (d && Array.isArray(d.notes)) state.notes = d.notes;
   else { state.notes = seed(); saveSoon(); }
+  for (const n of state.notes) if (!n.created) n.created = n.updated;   // 舊筆記沒有建立日期，先用最後修改日期
   route();
   Sync.init();
 })();
