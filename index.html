@@ -250,6 +250,26 @@ input, textarea { font: inherit; color: inherit; }
 .my { color: var(--muted); font-size: 0.8125rem; flex: none; min-width: 3.8em; }
 .mt { overflow-wrap: anywhere; min-width: 0; }
 .memo-all { border: 0; background: none; color: var(--muted); font-size: 0.8125rem; padding: 4px; border-radius: 10px; }
+.row2 { grid-template-columns: 1fr auto auto; }
+.study { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
+.study .chip { padding: 0.2rem 0.75rem; font-size: 0.8125rem; }
+.study .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.row.tpl { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.row.tpl b { font-weight: 500; }
+.reader ruby { ruby-position: over; }
+.reader rt { font-size: 0.55em; color: var(--muted); letter-spacing: 0.02em; }
+.reader.rt-off ruby:not(.show) rt { visibility: hidden; }
+.reader.rt-off ruby { cursor: pointer; }
+.reader .cz { border-bottom: 1.5px dashed var(--muted); border-radius: 3px; }
+.reader.cz-on .cz { cursor: pointer; }
+.reader.cz-on .cz:not(.show) { color: transparent; background: var(--surface-2); border-bottom: 1.5px solid var(--accent); user-select: none; -webkit-user-select: none; }
+.reader.cz-on .cz:not(.show) * { color: transparent !important; background: none !important; }
+.reader.cz-on .cz:not(.show) img { visibility: hidden; }
+.reader .speaking { background: var(--surface-2); outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.reader.speak-on :is(p, li, td, th, h1, h2, h3, h4, blockquote) { cursor: pointer; }
+.reader.speak-on a, .reader.speak-on .an { cursor: pointer; }
+.reader :lang(ja) { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP", var(--font-body, sans-serif); }
+.reader :lang(ko) { font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", var(--font-body, sans-serif); }
 .none { padding: 16px 12px; color: var(--muted); font-size: 0.9rem; }
 .side-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
 
@@ -559,6 +579,7 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
     <div class="side-tools">
       <div class="row2">
         <button class="btn primary" id="btnNew" type="button">新增筆記</button>
+        <button class="btn" id="btnTpl" type="button">範本</button>
         <button class="btn" id="btnNewFolder" type="button">新資料夾</button>
       </div>
       <input class="search" id="search" type="search" placeholder="搜尋標題、內容、標籤" aria-label="搜尋筆記">
@@ -614,6 +635,12 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
         <button class="chip" type="button" data-menu="ins" aria-haspopup="menu" aria-expanded="false">插入<span class="car" aria-hidden="true"></span></button>
         <span class="tsep" aria-hidden="true"></span>
         <button class="chip" type="button" data-act="syntax">語法</button>
+      </div>
+      <div class="study" id="study" hidden role="group" aria-label="學習工具">
+        <button class="chip" type="button" id="stCloze" aria-pressed="false" hidden>遮蓋答案</button>
+        <button class="chip" type="button" id="stRt" aria-pressed="false" hidden>遮蓋注音</button>
+        <button class="chip" type="button" id="stSpeak" aria-pressed="false">點一下發音</button>
+        <button class="chip" type="button" id="stSlow" aria-pressed="false" hidden>慢速</button>
       </div>
       <input type="file" id="imgPick" accept="image/*" multiple hidden>
       <textarea class="editor" id="editor" placeholder="開始寫……" spellcheck="false" hidden></textarea>
@@ -913,6 +940,7 @@ function emph(s) {
   return s
     .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
+    .replace(/\{\{([^{}\n]+?)\}\}/g, '<span class="cz" tabindex="0" role="button" aria-label="遮蓋的答案">$1</span>')
     .replace(/~~([^~\n]+?)~~/g, '<del>$1</del>')
     .replace(/\+\+(?=\S)([^+\n]*?\S)\+\+/g, '<u>$1</u>')
     .replace(/==(?:\{([ypgb])\})?(?=\S)([^=\n]*?\S)==/g, (m, c, t) => '<mark class="hl hl-' + (c || 'y') + '">' + t + '</mark>');
@@ -926,6 +954,11 @@ function inline(src, ctx) {
   let s = String(src);
   s = s.replace(/`([^`\n]+)`/g, (m, c) => keep('<code>' + esc(c) + '</code>'));
   s = s.replace(/!\[([^\[\]\n]*)\]\(img:([a-z0-9]+)\)/g, (m, alt, id) => keep('<img class="nimg" alt="' + esc(alt) + '" data-img="' + id + '">'));
+  // 注音：{漢字|かんじ}（{{ 開頭的是遮蓋，不算）
+  s = s.replace(/(\{\{)?\{([^{}|\n]+)\|([^{}\n]+)\}(\}\})?/g, (m, o, base, rt, c, off, all) => {
+    if (!o && !c && all[off - 1] === '{' && all[off + m.length] === '}') return m;   // {{a|b}} 是遮蓋，不是注音
+    return (o || '') + keep('<ruby>' + esc(base) + '<rp>(</rp><rt>' + esc(rt) + '</rt><rp>)</rp></ruby>') + (c || '');
+  });
   s = s.replace(/\[\[([^\[\]\n]+?)\]\]/g, (m, t) => {
     const title = t.trim();
     const n = ctx.find(title);
@@ -954,7 +987,7 @@ function inline(src, ctx) {
 }
 
 function plain(t) {
-  return t.replace(/!\[[^\]\n]*\]\((?:img:[a-z0-9]+|https?:\/\/[^\s)]+)\)/g, '圖片').replace(/\[\[|\]\]/g, '').replace(/\[([^\]]*)\]\^\([^)]*\)/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/==(?:\{[ypgb]\})?|\+\+/g, '').replace(/[*`~]/g, '').trim();
+  return t.replace(/!\[[^\]\n]*\]\((?:img:[a-z0-9]+|https?:\/\/[^\s)]+)\)/g, '圖片').replace(/\[\[|\]\]/g, '').replace(/\[([^\]]*)\]\^\([^)]*\)/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/==(?:\{[ypgb]\})?|\+\+/g, '').replace(/\{\{([^{}\n]+?)\}\}/g, '$1').replace(/\{([^{}|\n]+)\|[^{}\n]*\}/g, '$1').replace(/[*`~]/g, '').trim();
 }
 
 function render(md, ctx) {
@@ -1327,6 +1360,9 @@ function seed() {
 ## 資料夾與標籤
 筆記標題下方可以設定資料夾和標籤。資料夾名稱用 / 分層，例如 學校/生物。清單上方可以切換「最近」「資料夾」「標籤」三種看法。
 
+## 語言學習
+把答案寫成 \`{{答案}}\`，閱讀時按「遮蓋答案」就會蓋住，點一下才顯示，拿來背單字很方便。漢字上方的讀音寫成 \`{漢字|かんじ}\`，可以按「遮蓋注音」自我測驗。按「點一下發音」，再點一段英文、日文或韓文，就會用裝置的語音朗讀（中文不會朗讀）。清單旁的「範本」有單字表、文法筆記可以直接用。
+
 ## 連結與圖片
 直接貼上網址，例如 https://example.com ，就會自動變成連結。想自己決定連結顯示的字，用「插入」選單的「網址連結」。圖片網址（結尾是 .jpg、.png 等）單獨貼在一行，就會直接顯示成圖片，不需要另外下載。
 
@@ -1522,6 +1558,7 @@ function renderMain() {
   if (renderedId !== n.id) { titleInput.value = n.title; ed.value = n.body; renderedId = n.id; histReset(); }
   ed.hidden = !edit; toolbar.hidden = !edit; reader.hidden = edit;
   if (!edit) closeMenu();
+  if (edit) $('#study').hidden = true;
   if (edit) { $('#backlinks').hidden = true; fab.hidden = true; hideToc(); autosize(); }
   else renderReader(n);
   updateMeta();
@@ -1533,6 +1570,8 @@ function renderReader(n) {
   const r = render(n.body, { find: findByTitle });
   reader.innerHTML = r.html || '<p class="muted">這篇還是空的。切到「編輯」開始寫吧。</p>';
   resolveImages(reader);
+  tagLangs(reader);
+  paintStudy();
   state.toc = r.toc;
   fab.hidden = r.toc.length === 0;
   if (!r.toc.length) hideToc();
@@ -1587,6 +1626,14 @@ window.addEventListener('resize', hidePop);
 
 /* ---------- 閱讀區互動 ---------- */
 reader.addEventListener('click', e => {
+  const cz = e.target.closest('.cz');
+  if (cz && reader.classList.contains('cz-on')) { cz.classList.toggle('show'); return; }
+  const rb = e.target.closest('ruby');
+  if (rb && reader.classList.contains('rt-off')) { rb.classList.toggle('show'); return; }
+  if (study.speak && !e.target.closest('a, input, img, .an, .cb') && !(window.getSelection && String(window.getSelection()).trim())) {
+    const blk = e.target.closest('td, th, li, p, h1, h2, h3, h4, blockquote');
+    if (blk && reader.contains(blk)) speakBlock(blk);
+  }
   const an = e.target.closest('.an');
   if (an) { e.preventDefault(); if (popEl === an) hidePop(); else showPop(an); return; }
   const cb = e.target.closest('.cb');
@@ -1729,6 +1776,13 @@ function put(text, s, e, innerStart, innerEnd, quiet) {
 function wrapLines(text, open, close) {
   return text.split('\n').map(l => (l.trim() ? l.replace(/^(\s*)([\s\S]*?)(\s*)$/, (m, a, b, c) => a + open + b + close + c) : l)).join('\n');
 }
+function rubyTool() {
+  const v = ed.value, s = sel.s, e = sel.e;
+  if (s === e) { put('{漢字|讀音}', s, e, 1, 3); return; }
+  const picked = v.slice(s, e);
+  if (/[\n{}|]/.test(picked)) { toast('選取的文字不能有換行，也不能有 { } |'); return; }
+  put('{' + picked + '|讀音}', s, e, picked.length + 2, picked.length + 4);
+}
 function fmt2(open, close, placeholder) {
   const v = ed.value, s = sel.s, e = sel.e;
   if (s === e) { put(open + placeholder + close, s, e, open.length, open.length + placeholder.length); return; }
@@ -1803,6 +1857,8 @@ function runAct(act, color) {
     case 'underline': fmt2('++', '++', '底線'); break;
     case 'strike': fmt2('~~', '~~', '刪除線'); break;
     case 'icode': fmt2('`', '`', '程式碼'); break;
+    case 'cloze': fmt2('{{', '}}', '答案'); break;
+    case 'ruby': rubyTool(); break;
     case 'hl': hl(color || 'y'); break;
     case 'h2': case 'h3': case 'h4': case 'quote': case 'ul': case 'ol': case 'task': lineTool(act); break;
     case 'code': codeBlock(); break;
@@ -1832,7 +1888,7 @@ const MENUS = {
   ],
   ins: [
     { act: 'link', label: '內部連結', hint: '[[標題]]' }, { act: 'note', label: '註解', hint: '[字]^(註)' },
-    { act: 'xlink', label: '網址連結', hint: '[字](網址)' }, { act: 'image', label: '圖片（從裝置）', hint: '' }, { act: 'ximg', label: '網路圖片', hint: '![](網址)' }, { act: 'table', label: '表格', hint: '' }, { act: 'icode', label: '行內程式碼', hint: '`字`' }
+    { act: 'xlink', label: '網址連結', hint: '[字](網址)' }, { act: 'image', label: '圖片（從裝置）', hint: '' }, { act: 'ximg', label: '網路圖片', hint: '![](網址)' }, { act: 'table', label: '表格', hint: '' }, { act: 'cloze', label: '遮蓋答案', hint: '{{答案}}' }, { act: 'ruby', label: '注音', hint: '{字|讀音}' }, { act: 'icode', label: '行內程式碼', hint: '`字`' }
   ]
 };
 const menuEl = mk('div', 'menu');
@@ -1892,7 +1948,8 @@ function openSyntax() {
     ['螢光筆（黃）', '==文字=='], ['螢光筆（綠、粉紅、藍）', '=={g}文字==　=={p}文字==　=={b}文字=='],
     ['大標題、小標題', '## 標題　### 標題'], ['引用', '> 引用的話'], ['項目清單', '- 項目'], ['編號清單', '1. 項目'],
     ['待辦', '- [ ] 事項'], ['分隔線', '---'], ['行內程式碼', '`文字`'],
-    ['內部連結', '[[筆記標題]]'], ['註解', '[要註解的字]^(註解內容)'], ['外部連結', '[文字](https://網址)　或直接貼網址'], ['網路圖片', '![說明](https://圖片網址)　或單獨一行貼圖片網址']
+    ['內部連結', '[[筆記標題]]'], ['註解', '[要註解的字]^(註解內容)'], ['外部連結', '[文字](https://網址)　或直接貼網址'], ['網路圖片', '![說明](https://圖片網址)　或單獨一行貼圖片網址'],
+    ['遮蓋答案', '{{答案}}　閱讀時按「遮蓋答案」，點一下才顯示'], ['注音', '{漢字|かんじ}　字上方顯示讀音']
   ];
   const KEYS = [
     ['粗體、斜體、底線', 'Ctrl+B、Ctrl+I、Ctrl+U'], ['刪除線', 'Ctrl+Shift+X'], ['螢光筆（黃）', 'Ctrl+Shift+H'],
@@ -1934,6 +1991,154 @@ function toast(msg) {
   clearTimeout(toastT);
   toastT = setTimeout(() => { t.hidden = true; }, 2400);
 }
+/* ---------- 語言學習：遮蓋、注音、發音 ---------- */
+const study = { cz: false, rt: false, speak: false, slow: false };
+try { study.slow = localStorage.getItem('dango-slow') === '1'; } catch (e) { /* 忽略 */ }
+const KANA = /[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f]/, HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/;
+// 有假名的段落標成日文、有韓文的標成韓文，字型和漢字的寫法才會對
+function tagLangs(root) {
+  root.querySelectorAll('p, li, td, th, h1, h2, h3, h4, blockquote').forEach(el => {
+    const t = el.textContent;
+    if (KANA.test(t)) el.setAttribute('lang', 'ja');
+    else if (HANGUL.test(t)) el.setAttribute('lang', 'ko');
+  });
+}
+function paintStudy() {
+  const hasCz = !!reader.querySelector('.cz'), hasRt = !!reader.querySelector('ruby');
+  const txt = reader.textContent;
+  const foreign = /[A-Za-z]{2,}/.test(txt) || KANA.test(txt) || HANGUL.test(txt);
+  $('#stCloze').hidden = !hasCz; $('#stRt').hidden = !hasRt;
+  $('#stSpeak').hidden = !foreign; $('#stSlow').hidden = !(foreign && study.speak);
+  $('#study').hidden = !(hasCz || hasRt || foreign);
+  reader.classList.toggle('cz-on', study.cz && hasCz);
+  reader.classList.toggle('rt-off', study.rt && hasRt);
+  reader.classList.toggle('speak-on', study.speak && foreign);
+  $('#stCloze').setAttribute('aria-pressed', String(study.cz));
+  $('#stRt').setAttribute('aria-pressed', String(study.rt));
+  $('#stSpeak').setAttribute('aria-pressed', String(study.speak));
+  $('#stSlow').setAttribute('aria-pressed', String(study.slow));
+}
+function clearShown() { reader.querySelectorAll('.show').forEach(x => x.classList.remove('show')); }
+$('#stCloze').addEventListener('click', () => { study.cz = !study.cz; clearShown(); paintStudy(); });
+$('#stRt').addEventListener('click', () => { study.rt = !study.rt; clearShown(); paintStudy(); });
+$('#stSpeak').addEventListener('click', () => {
+  study.speak = !study.speak;
+  if (study.speak && !('speechSynthesis' in window)) { study.speak = false; toast('這個瀏覽器不支援朗讀'); }
+  if (!study.speak) stopSpeak();
+  else toast('點一段文字就會朗讀（中文不會朗讀）');
+  paintStudy();
+});
+$('#stSlow').addEventListener('click', () => {
+  study.slow = !study.slow;
+  try { localStorage.setItem('dango-slow', study.slow ? '1' : '0'); } catch (e) { /* 忽略 */ }
+  paintStudy();
+});
+// 把一段文字依文字種類切成英文、日文、韓文的片段（中文跳過），每段用對應的語言朗讀
+function speechRuns(text) {
+  const kind = ch => {
+    if (KANA.test(ch)) return 'ja';
+    if (HANGUL.test(ch)) return 'ko';
+    if (/[A-Za-z\u00c0-\u024f]/.test(ch)) return 'en';
+    if (/[\u3400-\u9fff々〆]/.test(ch)) return 'han';
+    return '';
+  };
+  // 漢字要靠旁邊有沒有假名才分得出日文和中文：同一串（不隔空白、英文、韓文）裡有假名就當日文
+  const chars = Array.from(text);
+  const isBreak = ch => /\s/.test(ch) || /[A-Za-z\u00c0-\u024f]/.test(ch) || HANGUL.test(ch);
+  const jaHan = i => {
+    let l = i, r = i;
+    while (l > 0 && !isBreak(chars[l - 1])) l--;
+    while (r < chars.length - 1 && !isBreak(chars[r + 1])) r++;
+    for (let j = l; j <= r; j++) if (KANA.test(chars[j])) return true;
+    return false;
+  };
+  const runs = [];
+  let cur = null;
+  chars.forEach((ch, i) => {
+    let k = kind(ch);
+    if (k === 'han') k = jaHan(i) ? 'ja' : 'zh';
+    if (!k) { if (cur) cur.t += ch; return; }
+    if (!cur || cur.k !== k) { cur = { k, t: '' }; runs.push(cur); }
+    cur.t += ch;
+  });
+  return runs.filter(r => r.k !== 'zh' && /[A-Za-z\u00c0-\u024f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(r.t)).map(r => ({ k: r.k, t: r.t.replace(/\s+/g, ' ').trim() })).filter(r => r.t);
+}
+let speakingEl = null;
+const warned = new Set();
+function stopSpeak() {
+  try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* 忽略 */ }
+  if (speakingEl) { speakingEl.classList.remove('speaking'); speakingEl = null; }
+}
+function speakBlock(el) {
+  if (!('speechSynthesis' in window)) return;
+  const c = el.cloneNode(true);
+  c.querySelectorAll('rt, rp, input, .cb, ul, ol').forEach(x => x.remove());
+  if (reader.classList.contains('cz-on')) c.querySelectorAll('.cz:not(.show)').forEach(x => x.remove());
+  const runs = speechRuns(c.textContent);
+  stopSpeak();
+  if (!runs.length) { toast('這段沒有可以朗讀的外語（中文不會朗讀）'); return; }
+  const LANG = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR' };
+  const voices = speechSynthesis.getVoices();
+  speakingEl = el; el.classList.add('speaking');
+  runs.forEach((r, i) => {
+    if (voices.length && !voices.some(v => v.lang.toLowerCase().replace('_', '-').startsWith(LANG[r.k].slice(0, 2))) && !warned.has(r.k)) {
+      warned.add(r.k);
+      toast('這台裝置好像沒有' + { en: '英文', ja: '日文', ko: '韓文' }[r.k] + '語音，可以到系統設定下載');
+    }
+    const u = new SpeechSynthesisUtterance(r.t);
+    u.lang = LANG[r.k]; u.rate = study.slow ? 0.7 : 1;
+    if (i === runs.length - 1) { u.onend = u.onerror = () => { if (speakingEl === el) { el.classList.remove('speaking'); speakingEl = null; } }; }
+    speechSynthesis.speak(u);
+  });
+}
+window.addEventListener('pagehide', stopSpeak);
+
+/* ---------- 範本 ---------- */
+function tableBody(head, rows) {
+  const m = T.create(rows.length + 1, head.length);
+  head.forEach((t, c) => { m.rows[0][c].t = t; });
+  rows.forEach((r, i) => r.forEach((t, c) => { m.rows[i + 1][c].t = t; }));
+  return T.ser(m);
+}
+const TEMPLATES = [
+  { name: '英文單字表', sub: '單字、音標、意思、例句', tags: ['英文'], title: () => '英文單字 ' + dayKey(Date.now()),
+    body: () => '## 今天的單字\n\n' + tableBody(['單字', '音標', '意思', '例句'], [
+      ['apple', '/ˈæp.əl/', '{{蘋果}}', 'I eat an apple every day.'], ['', '', '', ''], ['', '', '', '']]) +
+      '\n\n閱讀時按「遮蓋答案」，「意思」那一欄會先蓋住，點一下才顯示。第一列是示範，可以直接改掉。\n' },
+  { name: '日文單字表', sub: '單字、讀音、意思、例句', tags: ['日文'], title: () => '日文單字 ' + dayKey(Date.now()),
+    body: () => '## 今天的單字\n\n' + tableBody(['單字', '意思', '例句'], [
+      ['{食|た}べる', '{{吃}}', '{毎日|まいにち}りんごを{食|た}べます。'], ['', '', ''], ['', '', '']]) +
+      '\n\n漢字上方的讀音寫成 `{漢字|かんじ}`。閱讀時可以按「遮蓋注音」自我測驗，按「點一下發音」會用日文朗讀。\n' },
+  { name: '韓文單字表', sub: '單字、羅馬拼音、意思、例句', tags: ['韓文'], title: () => '韓文單字 ' + dayKey(Date.now()),
+    body: () => '## 今天的單字\n\n' + tableBody(['單字', '發音', '意思', '例句'], [
+      ['사과', 'sagwa', '{{蘋果}}', '저는 사과를 좋아해요.'], ['', '', '', ''], ['', '', '', '']]) +
+      '\n\n第一列是示範，可以直接改掉。\n' },
+  { name: '文法筆記', sub: '句型、說明、例句、易混淆', tags: [], title: () => '文法：',
+    body: () => '## 句型\n（這個文法的句型）\n\n## 說明\n（什麼時候用？）\n\n## 例句\n- {{要記的部分}}……（中文翻譯）\n- \n\n## 容易搞混\n- \n' },
+  { name: '每日學習紀錄', sub: '今天練了什麼、心得', tags: ['學習紀錄'], title: () => '學習紀錄 ' + dayKey(Date.now()),
+    body: () => '## 今天做了什麼\n- [ ] 單字\n- [ ] 文法\n- [ ] 聽力\n- [ ] 口說\n\n## 心得\n（今天哪裡卡住？明天想複習什麼？）\n' }
+];
+function openTemplates() {
+  openSheet('用範本新增', (body, act) => {
+    const rows = mk('div', 'rows');
+    for (const t of TEMPLATES) {
+      const r = mk('button', 'row tpl'); r.type = 'button';
+      r.append(mk('b', '', t.name), mk('small', 'muted', t.sub));
+      r.addEventListener('click', () => {
+        closeSheet();
+        const n = createNote(t.title(), t.body());
+        if (t.tags.length) setMeta(n, '', t.tags);
+        location.hash = n.id; route();   // 先切過去，再改成編輯模式（切換時會依內容決定模式）
+        state.mode = 'edit'; renderMain(); histReset();
+      });
+      rows.append(r);
+    }
+    body.append(rows);
+    act.append(btn('取消', '', closeSheet));
+  });
+}
+$('#btnTpl').addEventListener('click', openTemplates);
+
 /* ---------- 筆記上方的資料夾與標籤 ---------- */
 function renderNoteMeta() {
   const el = $('#nmeta'), n = cur();

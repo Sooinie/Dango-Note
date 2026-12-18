@@ -1,5 +1,5 @@
 // 改了 index.html 之後，把下面的版本號加 1，已安裝的裝置才會更新
-const CACHE = 'dango-v5';
+const CACHE = 'dango-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
