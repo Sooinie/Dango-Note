@@ -256,6 +256,7 @@ input, textarea { font: inherit; color: inherit; }
 .study .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .row.tpl { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
 .row.tpl b { font-weight: 500; }
+.tplh { margin: 8px 4px 2px; font-size: 0.8125rem; }
 .reader ruby { ruby-position: over; }
 .reader rt { font-size: 0.55em; color: var(--muted); letter-spacing: 0.02em; }
 .reader.rt-off ruby:not(.show) rt { visibility: hidden; }
@@ -1446,7 +1447,7 @@ function folderRows(node, depth, out, isRoot) {
 }
 function calendarHtml() {
   const { y, m } = ui.cal;
-  const notes = state.notes.filter(n => passCf(n, ui.cf));
+  const notes = state.notes.filter(n => !isTpl(n) && passCf(n, ui.cf));
   const by = new Map();
   for (const n of notes) { const k = dayKey(noteCreated(n)); if (!by.has(k)) by.set(k, []); by.get(k).push(n); }
   const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), today = dayKey(Date.now());
@@ -1483,7 +1484,7 @@ function memoMatches() {
   const now = new Date(), y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
   const leap = new Date(y, 1, 29).getMonth() === 1;
   for (const n of state.notes) {
-    if (!passCf(n, f)) continue;
+    if (isTpl(n) || !passCf(n, f)) continue;
     const c = new Date(noteCreated(n));
     if (c.getFullYear() >= y) continue;
     const same = c.getMonth() === m && c.getDate() === d;
@@ -2034,6 +2035,14 @@ $('#stSlow').addEventListener('click', () => {
   paintStudy();
 });
 // 把一段文字依文字種類切成英文、日文、韓文的片段（中文跳過），每段用對應的語言朗讀
+// 音標（/ˈæp.əl/、[ˈæp.əl]）沒辦法用一般語音唸，跳過；回傳有沒有跳過音標
+const IPA = /[\u00e6\u00f0\u00f8\u0153\u014b\u0250-\u02ff\u0300-\u036f\u03b2\u03b8\u03c7\u1d00-\u1dbf]/;
+function stripIpa(text) {
+  let had = false;
+  const cut = m => { if (IPA.test(m)) { had = true; return ' '; } return m; };
+  const t = text.replace(/\/[^\/\n]{1,60}\//g, cut).replace(/\[[^\]\n]{1,60}\]/g, cut);
+  return { text: t, had };
+}
 function speechRuns(text) {
   const kind = ch => {
     if (KANA.test(ch)) return 'ja';
@@ -2074,9 +2083,10 @@ function speakBlock(el) {
   const c = el.cloneNode(true);
   c.querySelectorAll('rt, rp, input, .cb, ul, ol').forEach(x => x.remove());
   if (reader.classList.contains('cz-on')) c.querySelectorAll('.cz:not(.show)').forEach(x => x.remove());
-  const runs = speechRuns(c.textContent);
+  const ipa = stripIpa(c.textContent);
+  const runs = speechRuns(ipa.text);
   stopSpeak();
-  if (!runs.length) { toast('這段沒有可以朗讀的外語（中文不會朗讀）'); return; }
+  if (!runs.length) { toast(ipa.had ? '音標沒辦法朗讀，點旁邊的單字就能聽發音' : '這段沒有可以朗讀的外語（中文不會朗讀）'); return; }
   const LANG = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR' };
   const voices = speechSynthesis.getVoices();
   speakingEl = el; el.classList.add('speaking');
@@ -2118,22 +2128,42 @@ const TEMPLATES = [
   { name: '每日學習紀錄', sub: '今天練了什麼、心得', tags: ['學習紀錄'], title: () => '學習紀錄 ' + dayKey(Date.now()),
     body: () => '## 今天做了什麼\n- [ ] 單字\n- [ ] 文法\n- [ ] 聽力\n- [ ] 口說\n\n## 心得\n（今天哪裡卡住？明天想複習什麼？）\n' }
 ];
+const TPL_FOLDER = '範本';
+const isTpl = n => { const f = noteFolder(n); return f === TPL_FOLDER || f.startsWith(TPL_FOLDER + '/'); };
+const fillDate = s => String(s).split('【今天】').join(dayKey(Date.now()));
+function startFrom(t) {
+  const n = createNote(fillDate(t.title()), fillDate(t.body()));
+  if (t.tags.length) setMeta(n, '', t.tags);
+  location.hash = n.id; route();   // 先切過去，再改成編輯模式（切換時會依內容決定模式）
+  state.mode = 'edit'; renderMain(); histReset();
+}
+function saveAsTemplate() {
+  const n = cur();
+  if (!n) return;
+  const c = createNote(n.title.replace(/（範本）$/, '') + '（範本）', n.body, TPL_FOLDER);
+  if (noteTags(n).length) setMeta(c, TPL_FOLDER, noteTags(n));
+  revealFolder(c);
+  renderList();
+  toast('已存成範本，放在資料夾「範本」裡，要修改就直接編輯那篇');
+}
 function openTemplates() {
   openSheet('用範本新增', (body, act) => {
     const rows = mk('div', 'rows');
-    for (const t of TEMPLATES) {
+    const mine = state.notes.filter(isTpl).sort(byTitle).map(n => ({
+      name: n.title.replace(/（範本）$/, ''), sub: noteTags(n).map(x => '#' + x).join(' ') || '我的範本', tags: noteTags(n).slice(),
+      title: () => n.title.replace(/（範本）$/, ''), body: () => n.body, mine: true
+    }));
+    const add = (t) => {
       const r = mk('button', 'row tpl'); r.type = 'button';
       r.append(mk('b', '', t.name), mk('small', 'muted', t.sub));
-      r.addEventListener('click', () => {
-        closeSheet();
-        const n = createNote(t.title(), t.body());
-        if (t.tags.length) setMeta(n, '', t.tags);
-        location.hash = n.id; route();   // 先切過去，再改成編輯模式（切換時會依內容決定模式）
-        state.mode = 'edit'; renderMain(); histReset();
-      });
+      r.addEventListener('click', () => { closeSheet(); startFrom(t); });
       rows.append(r);
-    }
+    };
+    if (mine.length) { rows.append(mk('p', 'muted tplh', '我的範本')); mine.forEach(add); rows.append(mk('p', 'muted tplh', '內建範本')); }
+    TEMPLATES.forEach(add);
     body.append(rows);
+    body.append(mk('p', 'muted', '想做自己的範本：打開一篇寫好格式的筆記，按右上角「更多」→「存成範本」。標題和內容裡的【今天】會換成當天日期。'));
+    if (cur()) act.append(btn('把目前這篇存成範本', '', () => { closeSheet(); saveAsTemplate(); }));
     act.append(btn('取消', '', closeSheet));
   });
 }
@@ -2794,6 +2824,7 @@ $('#btnMore').addEventListener('click', () => {
     const stack = mk('div', 'stack');
     stack.append(
       btn('複製這篇的 Markdown', '', () => copyText('# ' + n.title + '\n\n' + n.body, '已複製', area)),
+      btn('存成範本', '', () => { closeSheet(); saveAsTemplate(); }),
       btn('備份與匯入', '', () => { closeSheet(); openBackup(); }),
       btn('刪除這篇', 'danger', () => confirmDelete(n)),
       area);
