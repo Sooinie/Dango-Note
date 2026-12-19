@@ -280,6 +280,7 @@ input, textarea { font: inherit; color: inherit; }
 .dict-w { font-family: var(--font-display); font-size: 1.35rem; overflow-wrap: anywhere; }
 .dict-ipa { font-size: 0.9rem; }
 .dict-h .chip { padding: 0.15rem 0.7rem; font-size: 0.8125rem; }
+.dict-lang { border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 999px; padding: 0.15rem 0.5rem; font-size: 0.8125rem; }
 .dict-x { margin-left: auto; border: 0; background: none; color: var(--muted); font-size: 1.5rem; line-height: 1; padding: 2px 8px; border-radius: 10px; }
 .dict-x:hover { background: var(--surface-2); }
 .dict-status:empty { display: none; }
@@ -2257,12 +2258,31 @@ const extLinks = q => {
   if (KANA.test(q) || /[\u3400-\u9fff]/.test(q)) L.unshift(['Jisho', 'https://jisho.org/search/' + e]);
   return L;
 };
-function speakWord(q, audio) {
+const LANGCODE = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-TW' };
+// 純漢字沒辦法直接看出是日文還是中文：看注音、同一列、標籤、整篇有沒有假名／韓文
+function guessLang(q, el) {
+  if (KANA.test(q)) return 'ja';
+  if (HANGUL.test(q)) return 'ko';
+  if (!/[\u3400-\u9fff]/.test(q)) return 'en';
+  const rb = el && el.closest ? el.closest('ruby') : null;
+  if (rb && rb.querySelector('rt') && KANA.test(rb.querySelector('rt').textContent)) return 'ja';
+  const row = el && el.closest ? el.closest('tr, li, p') : null;
+  if (row) { const t = row.textContent; if (KANA.test(t)) return 'ja'; if (HANGUL.test(t)) return 'ko'; }
+  const n = cur(), tags = n ? noteTags(n).join(' ') : '';
+  if (/日|ja|jp|japan/i.test(tags)) return 'ja';
+  if (/韓|한|ko|korea/i.test(tags)) return 'ko';
+  const all = reader.textContent;
+  const kn = (all.match(new RegExp(KANA.source, 'g')) || []).length, hn = (all.match(new RegExp(HANGUL.source, 'g')) || []).length;
+  if (kn > hn) return 'ja';
+  if (hn > kn) return 'ko';
+  return 'zh';
+}
+function speakWord(q, audio, lang) {
   const tts = () => {
     if (!('speechSynthesis' in window)) { toast('這個瀏覽器不支援朗讀'); return; }
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(q); u.lang = KANA.test(q) ? 'ja-JP' : HANGUL.test(q) ? 'ko-KR' : 'en-US'; u.rate = study.slow ? 0.7 : 1; speechSynthesis.speak(u); } catch (e) { /* 忽略 */ }
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(q); u.lang = LANGCODE[lang] || 'en-US'; u.rate = study.slow ? 0.7 : 1; speechSynthesis.speak(u); } catch (e) { /* 忽略 */ }
   };
-  if (audio) {
+  if (audio && (!lang || lang === 'en')) {
     try { const a = new Audio(audio.startsWith('//') ? 'https:' + audio : audio); a.play().catch(tts); return; } catch (e) { /* 改用語音合成 */ }
   }
   tts();
@@ -2284,13 +2304,18 @@ async function openDict(q, ctx) {
   const head = mk('div', 'dict-h');
   const wEl = mk('b', 'dict-w', q);
   const ipaEl = mk('span', 'dict-ipa muted');
-  const spk = mk('button', 'chip', '發音'); spk.type = 'button'; spk.addEventListener('click', () => speakWord(word, data && data.audio));
+  let lang = guessLang(q, ctx.node);
+  const langSel = mk('select', 'dict-lang'); langSel.setAttribute('aria-label', '發音語言');
+  for (const [v, t] of [['en', 'English'], ['ja', '日本語'], ['ko', '한국어'], ['zh', '中文']]) { const o = mk('option', '', t); o.value = v; langSel.append(o); }
+  langSel.value = lang;
+  langSel.addEventListener('change', () => { lang = langSel.value; });
+  const spk = mk('button', 'chip', '發音'); spk.type = 'button'; spk.addEventListener('click', () => speakWord(word, data && data.audio, lang));
   const x = mk('button', 'dict-x', '×'); x.type = 'button'; x.setAttribute('aria-label', '關閉'); x.addEventListener('click', closeDict);
-  head.append(wEl, ipaEl, spk, x);
+  head.append(wEl, ipaEl, spk, langSel, x);
   const status = mk('div', 'dict-status muted');
   const field = (label, el) => { const w = mk('label', 'dict-f'); w.append(mk('span', 'muted', label), el); return w; };
   f.label = mk('input', 'field'); f.label.type = 'text'; f.label.autocomplete = 'off'; f.label.placeholder = '例如：n. 記憶力（用自己看得懂的話寫）';
-  f.def = mk('textarea', 'field'); f.def.rows = 2; f.def.placeholder = '英文解釋，也可以改成自己的話';
+  f.def = mk('textarea', 'field'); f.def.rows = 2; f.def.placeholder = '辭典的解釋，或用自己的話寫（英文、日文、韓文、中文都可以）';
   f.sent = mk('textarea', 'field'); f.sent.rows = 2; f.sent.placeholder = '例句';
   f.sent.value = ctx.sentence || '';
   if (ctx.gloss) f.label.value = ctx.gloss;
@@ -2298,7 +2323,7 @@ async function openDict(q, ctx) {
   const act = mk('div', 'dict-act');
   const saveB = btn('加入生詞本', 'primary', () => {
     const label = f.label.value.trim(), def = f.def.value.trim();
-    if (!label && !def) { toast('先寫下意思，或選一個英文解釋'); return; }
+    if (!label && !def) { toast('先寫下意思或說明，或選一個辭典的解釋'); return; }
     const n = saveVocab({ word, ipa: data && data.ipa || '', label, def, sentence: f.sent.value.trim(), art: art ? art.title : '' });
     dictDirty = false; saved = n;
     saveB.textContent = '更新生詞本';
@@ -2328,8 +2353,8 @@ async function openDict(q, ctx) {
   const links = mk('div', 'dict-links');
   for (const [name, url] of extLinks(q)) { const a = mk('a', 'chip', name); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; links.append(a); }
   const src = mk('div', 'dict-src muted');
-  root.append(head, status, field('意思（詞性＋中文，自己的話也可以）', f.label), field('英文解釋（可以改）', f.def), field('例句', f.sent), act, more, links, src);
-  if (!latin) src.textContent = '日文、韓文目前沒有自動辭典，請用下面的連結查，再把意思寫在上面。';
+  root.append(head, status, field('意思（詞性＋中文）', f.label), field('說明（可以自己改、自己寫）', f.def), field('例句', f.sent), act, more, links, src);
+  if (!latin) src.textContent = '日文、韓文目前沒有自動辭典，請用下面的連結查，再把意思和說明寫在上面。';
 
   const fillFrom = c => { f.label.value = c.label || (c.pos ? c.pos + ' ' : ''); f.def.value = c.def || ''; dictDirty = true; f.label.focus(); };
   const build = () => {
@@ -2376,7 +2401,7 @@ async function openDict(q, ctx) {
     data = r.data;
     if (data.word && data.word.toLowerCase() !== q.toLowerCase() && !/\s/.test(q)) { word = data.word.toLowerCase(); wEl.textContent = q; ipaEl.textContent = '原形 ' + word + (data.ipa ? '　' + data.ipa : ''); }
     else { word = /\s/.test(q) ? q.toLowerCase() : (data.word || q).toLowerCase(); ipaEl.textContent = data.ipa || ''; }
-    src.textContent = '資料來源：' + data.src + (r.cached ? '（已存在本機）' : '') + '。英文解釋不分上下文，請自己確認是哪一個意思。';
+    src.textContent = '資料來源：' + data.src + (r.cached ? '（已存在本機）' : '') + '。辭典的解釋不看上下文，請自己確認是哪一個意思。';
     status.textContent = '';
   } else {
     word = /\s/.test(q) ? q.toLowerCase() : q.toLowerCase();
@@ -2423,7 +2448,7 @@ function contextOf(range) {
   let m;
   while ((m = re.exec(text))) { if (off >= m.index && off < m.index + m[0].length) { sentence = m[0].trim(); break; } if (!m[0]) re.lastIndex++; }
   const rb = node && node.closest ? node.closest('ruby') : null;
-  return { sentence: sentence.slice(0, 300), before: text.slice(Math.max(0, off - 40), off), gloss: rb && rb.querySelector('rt') ? rb.querySelector('rt').textContent.trim() : '' };
+  return { node, sentence: sentence.slice(0, 300), before: text.slice(Math.max(0, off - 40), off), gloss: rb && rb.querySelector('rt') ? rb.querySelector('rt').textContent.trim() : '' };
 }
 function tryLookupAt(e) {
   if (dictDirty && !dictEl.hidden) { toast('這個字還沒存。先按「加入生詞本」，或按 × 關閉'); return; }
@@ -2501,6 +2526,10 @@ function stopSpeak() {
 function speakBlock(el) {
   if (!('speechSynthesis' in window)) return;
   const c = el.cloneNode(true);
+  c.querySelectorAll('ruby').forEach(rb => {
+    const rt = rb.querySelector('rt');
+    if (rt && KANA.test(rt.textContent)) rb.replaceWith(document.createTextNode(rt.textContent));
+  });
   c.querySelectorAll('rt, rp, input, .cb, ul, ol').forEach(x => x.remove());
   if (reader.classList.contains('cz-on')) c.querySelectorAll('.cz:not(.show)').forEach(x => x.remove());
   const ipa = stripIpa(c.textContent);
