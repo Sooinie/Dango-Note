@@ -289,6 +289,8 @@ input, textarea { font: inherit; color: inherit; }
 .dict-fh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dict-fh > span { font-size: 0.8125rem; }
 .dict-fh .chip { padding: 0.1rem 0.65rem; font-size: 0.8125rem; }
+.dict-hint { font-size: 0.8125rem; line-height: 1.5; }
+.dict-hint:empty { display: none; }
 .dict-act { display: flex; flex-wrap: wrap; gap: 8px; }
 .dict-more summary { cursor: pointer; color: var(--accent); font-size: 0.9rem; padding: 4px 0; }
 .dict-sense { display: block; width: 100%; text-align: left; border: 0; background: var(--surface-2); border-radius: 12px; padding: 0.5rem 0.75rem; margin-top: 6px; line-height: 1.5; color: var(--fg); overflow-wrap: anywhere; }
@@ -2167,35 +2169,61 @@ const DictNet = (() => {
 })();
 
 /* 生詞筆記：每個字一篇（資料夾「生詞本」、標籤「生詞」），內容是可以自己改的普通筆記 */
+// 筆記裡的一個「## 標題」區段：回傳標題行、內容起點、終點
+function sect(lines, name) {
+  const h = lines.findIndex(l => new RegExp('^##\\s*' + name + '\\s*$').test(l));
+  if (h < 0) return null;
+  let to = lines.length;
+  for (let i = h + 1; i < lines.length; i++) if (/^#{1,6}\s/.test(lines[i])) { to = i; break; }
+  return { h, from: h + 1, to };
+}
+const bullet = l => { const m = /^\s*[-*]\s+(.*)$/.exec(l); return m ? m[1] : null; };
+const formsOf = lines => {
+  const s = sect(lines, '變化形'), out = [];
+  if (s) for (let i = s.from; i < s.to; i++) { const t = bullet(lines[i]); if (t && t.trim()) out.push(t.trim().toLowerCase()); }
+  return out;
+};
+// 用單字或它的變化形找生詞筆記（標題優先，再找「變化形」清單）
 const vocabNote = word => {
   const k = word.trim().toLowerCase();
-  return state.notes.find(n => isVocab(n) && [k, k + '（生詞）'].includes(n.title.trim().toLowerCase())) || null;
+  if (!k) return null;
+  const vs = state.notes.filter(isVocab);
+  return vs.find(n => [k, k + '（生詞）'].includes(n.title.trim().toLowerCase())) || vs.find(n => formsOf(n.body.split('\n')).includes(k)) || null;
 };
 function vocabParse(n) {
   const lines = n.body.split('\n');
   const a = lines.findIndex(l => /^##\s*意思\s*$/.test(l));
-  const senses = [];
+  const senses = [], examples = [];
   let end = lines.length;
-  if (a >= 0) {
-    for (let i = a + 1; i < lines.length; i++) if (/^#{1,6}\s/.test(lines[i])) { end = i; break; }
-    for (let i = a + 1; i < end; i++) {
-      const m = /^\s*[-*]\s+(.*)$/.exec(lines[i]);
-      if (!m) continue;
-      const parts = m[1].split('｜');
-      senses.push({ i, label: (parts[0] || '').trim(), def: (parts[1] || '').trim(), refs: [...m[1].matchAll(/\[\[([^\]]+)\]\]/g)].map(x => x[1].trim().toLowerCase()) });
+  const sm = sect(lines, '意思');
+  if (sm) {
+    end = sm.to;
+    for (let i = sm.from; i < sm.to; i++) {
+      const t = bullet(lines[i]);
+      if (t === null) continue;
+      const parts = t.split('｜');
+      senses.push({ i, label: (parts[0] || '').trim(), def: (parts[1] || '').trim(), refs: [...t.matchAll(/\[\[([^\]]+)\]\]/g)].map(x => x[1].trim().toLowerCase()) });
     }
+  }
+  const em = sect(lines, '例句');
+  if (em) for (let i = em.from; i < em.to; i++) {
+    const t = bullet(lines[i]);
+    if (t === null) continue;
+    examples.push({ i, text: t.replace(/\s+—\s+\[\[[^\]]+\]\]\s*$/, '').trim(), refs: [...t.matchAll(/\[\[([^\]]+)\]\]/g)].map(x => x[1].trim().toLowerCase()) });
   }
   let reading = '';
   for (let i = 0; i < (a >= 0 ? a : 0); i++) if (lines[i].trim()) { reading = lines[i].trim(); break; }
-  return { lines, a, end, senses, reading };
+  return { lines, a, end, senses, examples, reading, forms: formsOf(lines) };
 }
 const senseLine = (label, def, art) => '- ' + [label, def, art ? '[[' + art + ']]' : ''].map(x => String(x || '').replace(/[｜\n]/g, ' ').trim()).join('｜').replace(/｜+$/, '');
 function saveVocab(o) {
   const line = senseLine(o.label, o.def, o.art);
-  const sent = o.sentence ? '- ' + o.sentence.replace(/\n/g, ' ') + (o.art ? ' — [[' + o.art + ']]' : '') : '';
+  const sentText = (o.sentence || '').replace(/\n/g, ' ').trim();
+  const sent = sentText ? '- ' + sentText + (o.art ? ' — [[' + o.art + ']]' : '') : '';
+  const form = (o.form || '').trim();
   let n = vocabNote(o.word);
   if (!n) {
-    const body = (o.ipa ? o.ipa + '\n\n' : '') + '## 意思\n' + line + '\n\n## 例句\n' + (sent ? sent + '\n' : '') + '\n## 我的筆記\n';
+    const body = (o.ipa ? o.ipa + '\n\n' : '') + '## 意思\n' + line + '\n\n## 例句\n' + (sent ? sent + '\n' : '') + '\n' + (form ? '## 變化形\n- ' + form + '\n\n' : '') + '## 我的筆記\n';
     n = createNote(findByTitle(o.word) ? o.word + '（生詞）' : o.word, body, VOCAB_FOLDER);
     setMeta(n, VOCAB_FOLDER, [VOCAB_TAG]);
     revealFolder(n);
@@ -2209,17 +2237,34 @@ function saveVocab(o) {
       if (hit) lines[hit.i] = line;
       else lines.splice((p.senses.length ? p.senses[p.senses.length - 1].i : p.a) + 1, 0, line);
     }
-    if (sent && !lines.some(l => l.includes(o.sentence.replace(/\n/g, ' ')))) {
-      const e = lines.findIndex(l => /^##\s*例句\s*$/.test(l));
-      if (e < 0) lines = lines.concat(['', '## 例句', sent]);
-      else {
-        let z = lines.length;
-        for (let i = e + 1; i < lines.length; i++) if (/^#{1,6}\s/.test(lines[i])) { z = i; break; }
-        let at = z; while (at > e + 1 && !lines[at - 1].trim()) at--;
-        lines.splice(at, 0, sent);
+    if (sent) {
+      let done = false;
+      if (o.replaceSent) {
+        const em = sect(lines, '例句');
+        if (em) for (let i = em.from; i < em.to; i++) {
+          const t = bullet(lines[i]);
+          if (t !== null && t.replace(/\s+—\s+\[\[[^\]]+\]\]\s*$/, '').trim() === o.replaceSent.trim() && (!key || t.toLowerCase().includes('[[' + key + ']]'))) { lines[i] = sent; done = true; break; }
+        }
+      }
+      if (!done && !lines.some(l => l.includes(sentText))) {
+        const em = sect(lines, '例句');
+        if (!em) lines = lines.concat(['', '## 例句', sent]);
+        else {
+          let at = em.to; while (at > em.from && !lines[at - 1].trim()) at--;
+          lines.splice(at, 0, sent);
+        }
       }
     }
-    if (o.ipa) {
+    if (form && !formsOf(lines).includes(form.toLowerCase())) {
+      const fm = sect(lines, '變化形');
+      if (fm) { let at = fm.to; while (at > fm.from && !lines[at - 1].trim()) at--; lines.splice(at, 0, '- ' + form); }
+      else {
+        const mn = lines.findIndex(l => /^##\s*我的筆記\s*$/.test(l));
+        if (mn >= 0) lines.splice(mn, 0, '## 變化形', '- ' + form, '');
+        else lines = lines.concat(['', '## 變化形', '- ' + form]);
+      }
+    }
+    if (o.ipa && (!form || !p.reading)) {
       const a2 = lines.findIndex(l => /^##\s*意思\s*$/.test(l)), top = a2 < 0 ? lines.length : a2;
       let k = -1;
       for (let i = 0; i < top; i++) if (lines[i].trim()) { k = i; break; }
@@ -2288,6 +2333,8 @@ function romanize(text) {
     if (nx && nx.raw === undefined && s.T) {
       if (s.T !== 21 && nx.L === 11 && RR_LINK[s.T]) { coda = RR_LINK[s.T][0]; nx.ov = RR_LINK[s.T][1]; }
       else if ((nx.L === 2 || nx.L === 6) && 'ktp'.includes(coda) && coda) coda = { k: 'ng', t: 'n', p: 'm' }[coda];
+      else if (s.T === 27 && { 0: 'k', 3: 't', 7: 'p', 12: 'ch' }[nx.L]) { coda = ''; nx.ov = { 0: 'k', 3: 't', 7: 'p', 12: 'ch' }[nx.L]; }
+      else if ((s.T === 6 || s.T === 15) && { 0: 'k', 3: 't', 7: 'p', 12: 'ch' }[nx.L]) nx.ov = { 0: 'k', 3: 't', 7: 'p', 12: 'ch' }[nx.L];
       else if (coda === 'n' && nx.L === 5) { coda = 'l'; nx.ov = 'l'; }
       else if (coda === 'l' && nx.L === 2) nx.ov = 'l';
     }
@@ -2312,6 +2359,76 @@ function readingOf(r) {
   f.querySelectorAll('rt, rp').forEach(x => x.remove());
   const t = f.textContent.replace(/\s+/g, ' ').trim();
   return had && KANA.test(t) ? t : '';
+}
+// 活用形 → 原形的猜測（日文、韓文）。只是「猜」，會先看生詞本裡有沒有已經存過的那個詞，猜錯可以自己改
+const JA_I = { 'き': 'く', 'ぎ': 'ぐ', 'し': 'す', 'ち': 'つ', 'に': 'ぬ', 'び': 'ぶ', 'み': 'む', 'り': 'る', 'い': 'う' };
+const JA_A = { 'か': 'く', 'が': 'ぐ', 'さ': 'す', 'た': 'つ', 'な': 'ぬ', 'ば': 'ぶ', 'ま': 'む', 'ら': 'る', 'わ': 'う' };
+const JA_E = 'えけせてねへめれげぜでべぺ';
+function deinflectJa(w) {
+  const out = [];
+  const add = (t, k) => { if (t && t !== w && !out.some(o => o.t === t)) out.push({ t, k }); };
+  const masuStem = (stem, k) => {
+    if (!stem) return;
+    const last = stem.slice(-1);
+    const ich = () => add(stem + 'る', k + 'i');
+    if (JA_E.includes(last)) ich();
+    const suru = () => add(stem.slice(0, -1) + 'する', k + 's');
+    const sahen = last === 'し' && /[\u3400-\u9fff]{2}し$/.test(stem);
+    if (sahen) suru();
+    if (JA_I[last]) add(stem.slice(0, -1) + JA_I[last], k + 'g');
+    if (last === 'し' && !sahen) suru();
+    if (!JA_E.includes(last)) ich();
+    if (stem === 'き') add('くる', k + 'k');
+  };
+  const naiStem = (stem, k) => {
+    if (!stem) return;
+    const last = stem.slice(-1);
+    if (JA_A[last]) add(stem.slice(0, -1) + JA_A[last], k + 'g');
+    if (last === 'し') add(stem.slice(0, -1) + 'する', k + 's');
+    add(stem + 'る', k + 'i');
+    if (stem === 'こ') add('くる', k + 'k');
+  };
+  let m;
+  for (const suf of ['ませんでした', 'ました', 'ません', 'ましょう', 'ます']) if (w.endsWith(suf)) { masuStem(w.slice(0, -suf.length), 'm'); break; }
+  const adj = /^(.+)(くなかった|くない|かった|くて)$/.exec(w);
+  if (adj) add(adj[1] + 'い', 'a');
+  if (!(adj && /く(なかった|ない)$/.test(w))) for (const suf of ['なかった', 'ない']) if (w.endsWith(suf)) { naiStem(w.slice(0, -suf.length), 'n'); break; }
+  // 〜ている／〜ていた／〜ています → 先變成て形
+  let te = w;
+  if ((m = /^(.+[てで])(いる|いた|います|いました|いない|いなかった|いません)$/.exec(w))) te = m[1];
+  const tail = te.slice(-1);
+  if (tail === 'て' || tail === 'で' || tail === 'た' || tail === 'だ') {
+    const t = tail === 'て' || tail === 'で';
+    const v = tail === 'て' || tail === 'た';   // 無聲：て／た，有聲：で／だ
+    const s1 = te.slice(0, -1), s2 = te.slice(0, -2), l2 = te.slice(-2, -1);
+    const base = s => s;
+    if (l2 === 'っ' && v) { for (const e of ['う', 'つ', 'る']) add(s2 + e, 't' + e); }
+    else if (l2 === 'ん' && !v) { for (const e of ['む', 'ぶ', 'ぬ']) add(s2 + e, 'n' + e); }
+    else if (l2 === 'い' && v) { add(s2 + 'く', 'tk'); add(s1 + 'る', 'ti'); }
+    else if (l2 === 'い' && !v) { add(s2 + 'ぐ', 'tg'); }
+    else if (l2 === 'し' && v) { if (/[\u3400-\u9fff]{2}し$/.test(s1)) { add(s2 + 'する', 'tS'); add(s2 + 'す', 'ts'); } else { add(s2 + 'す', 'ts'); add(s2 + 'する', 'tS'); } }
+    else if (v) add(s1 + 'る', 'ti');
+    void base; void t;
+  }
+  return out;
+}
+function deinflectKo(w) {
+  const out = [];
+  const add = (t, k) => { if (t && t !== w && !out.some(o => o.t === t)) out.push({ t, k }); };
+  const chars = Array.from(w), last = chars[chars.length - 1];
+  const dec = ch => { const c = ch.codePointAt(0) - 0xac00; return c >= 0 && c < 11172 ? { L: Math.floor(c / 588), V: Math.floor((c % 588) / 28), T: c % 28 } : null; };
+  const enc = (L, V, T) => String.fromCodePoint(0xac00 + L * 588 + V * 28 + T);
+  let m;
+  if ((m = /^(.+)합니다$/.exec(w)) || (m = /^(.+)해요$/.exec(w)) || (m = /^(.+)했어요$/.exec(w)) || (m = /^(.+)했다$/.exec(w))) add(m[1] + '하다', 'h');
+  if ((m = /^(.+)습니다$/.exec(w))) add(m[1] + '다', 's');
+  if ((m = /^(.+)니다$/.exec(w)) && !/습니다$/.test(w)) {
+    const pc = Array.from(m[1]), d = dec(pc[pc.length - 1]);
+    if (d && d.T === 17) { pc[pc.length - 1] = enc(d.L, d.V, 0); add(pc.join('') + '다', 'b'); }
+  }
+  if ((m = /^(.+)[아어]요$/.exec(w))) add(m[1] + '다', 'y');
+  if ((m = /^(.+)았어요$|^(.+)었어요$/.exec(w))) add((m[1] || m[2]) + '다', 'p');
+  if (last === '요' && chars.length > 1) { const d = dec(chars[chars.length - 2]); if (d && d.T === 0 && (d.V === 0 || d.V === 4)) add(chars.slice(0, -1).join('') + '다', 'v'); }
+  return out;
 }
 const LANGCODE = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-TW' };
 // 純漢字沒辦法直接看出是日文還是中文：看注音、同一列、標籤、整篇有沒有假名／韓文
@@ -2353,6 +2470,7 @@ async function openDict(q, ctx) {
   const latin = /[A-Za-z]/.test(q) && !KANA.test(q) && !HANGUL.test(q);
   let word = q, data = null, saved = null;
   const f = {};   // 輸入欄位
+  let headTouched = false, readTouched = false, sentTouched = false, exMatch = null, headHow = '', headK = '';
   const root = dictEl;
   root.replaceChildren(); root.hidden = false;
 
@@ -2390,21 +2508,50 @@ async function openDict(q, ctx) {
   };
   f.read = mk('input', 'field'); f.read.type = 'text'; f.read.autocomplete = 'off'; f.read.placeholder = '假名、拼音或音標';
   f.read.value = ctx.reading || (HANGUL.test(q) ? romanize(q) : '');
+  f.head = mk('input', 'field'); f.head.type = 'text'; f.head.autocomplete = 'off'; f.head.placeholder = '例如：食べる、먹다、run';
+  const headHint = mk('div', 'dict-hint muted');
+  const samei = (a, c) => a.trim().toLowerCase() === c.trim().toLowerCase();
+  // 這個字的原形：先看生詞本裡有沒有存過（含變化形），再猜
+  const ex0 = vocabNote(q);
+  if (ex0) { f.head.value = ex0.title.replace(/（生詞）$/, ''); headHow = 'note'; }
+  else {
+    f.head.value = q;
+    const cands = !latin && lang === 'ja' && KANA.test(q) ? deinflectJa(q) : !latin && HANGUL.test(q) ? deinflectKo(q) : [];
+    if (cands.length) {
+      const hit = cands.find(c => vocabNote(c.t));
+      const pick = hit || cands[0];
+      f.head.value = pick.t; headK = pick.k; headHow = hit ? 'note' : 'guess';
+      if (HANGUL.test(q)) f.read.value = romanize(pick.t);
+      else if (ctx.reading) { const rc = deinflectJa(ctx.reading).find(c => c.k === pick.k); f.read.value = rc ? rc.t : ''; }
+    }
+  }
+  const headVal = () => f.head.value.trim() || q;
+  const headDiffers = () => !samei(headVal(), q);
+  const hintText = () => {
+    if (!headDiffers()) return '';
+    return headHow === 'guess' ? '「' + q + '」是變化形，已猜成原形「' + headVal() + '」。不對請直接改。' : '「' + q + '」會存進「' + headVal() + '」那一篇，變化形會記在筆記裡。';
+  };
+  headHint.textContent = hintText();
   f.label = mk('input', 'field'); f.label.type = 'text'; f.label.autocomplete = 'off'; f.label.placeholder = '例如：n. 記憶力（用自己看得懂的話寫）';
   f.def = mk('textarea', 'field'); f.def.rows = 2; f.def.placeholder = '辭典的解釋，或用自己的話寫（英文、日文、韓文、中文都可以）';
   f.sent = mk('textarea', 'field'); f.sent.rows = 2; f.sent.placeholder = '例句';
   f.sent.value = ctx.sentence || '';
   if (latin && ctx.gloss) f.label.value = ctx.gloss;
-  [f.read, f.label, f.def, f.sent].forEach(i => i.addEventListener('input', () => { dictDirty = true; }));
+  [f.head, f.read, f.label, f.def, f.sent].forEach(i => i.addEventListener('input', () => { dictDirty = true; }));
+  f.head.addEventListener('input', () => { headTouched = true; headHow = 'manual'; });
+  f.read.addEventListener('input', () => { readTouched = true; });
+  f.sent.addEventListener('input', () => { sentTouched = true; });
+  f.head.addEventListener('change', () => { headHint.textContent = hintText(); build(); });
   const act = mk('div', 'dict-act');
   const saveB = btn('加入生詞本', 'primary', () => {
     const label = f.label.value.trim(), def = f.def.value.trim();
     if (!label && !def) { toast('先寫下意思或說明，或選一個辭典的解釋'); return; }
-    const n = saveVocab({ word, ipa: f.read.value.trim(), label, def, sentence: f.sent.value.trim(), art: art ? art.title : '' });
+    const n = saveVocab({ word: headVal(), form: headDiffers() ? (latin ? q.toLowerCase() : q) : '', ipa: f.read.value.trim(), label, def, sentence: f.sent.value.trim(), replaceSent: exMatch ? exMatch.text : '', art: art ? art.title : '' });
     dictDirty = false; saved = n;
+    exMatch = f.sent.value.trim() ? { text: f.sent.value.trim().replace(/\n/g, ' ') } : null; sentTouched = false;
     saveB.textContent = '更新生詞本';
-    status.textContent = '已存進生詞本「' + n.title + '」，要修改可以直接編輯那篇筆記。';
-    toast(n.title === word || n.title.startsWith(word) ? '已加入生詞本' : '已加入生詞本');
+    status.textContent = '已存進生詞本「' + n.title + '」' + (headDiffers() ? '（「' + q + '」記在變化形）' : '') + '，要修改可以直接編輯那篇筆記。';
+    toast('已加入生詞本');
   });
   const markB = btn('標在文章上', '', () => {
     if (!art || !getNote(art.id)) { toast('找不到這篇文章'); return; }
@@ -2429,13 +2576,13 @@ async function openDict(q, ctx) {
   const links = mk('div', 'dict-links');
   for (const [name, url] of extLinks(q)) { const a = mk('a', 'chip', name); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; links.append(a); }
   const src = mk('div', 'dict-src muted');
-  root.append(head, status, field('讀音（假名、拼音、音標，可以改）', f.read), field('意思（詞性＋中文）', f.label), field('說明（可以自己改、自己寫）', f.def, () => speakField(f.def, false)), field('例句（也可以寫動詞變化等）', f.sent, () => speakField(f.sent, true)), act, more, links, src);
+  root.append(head, status, field('原形（活用形請填原形，會存進同一篇）', f.head), headHint, field('讀音（假名、拼音、音標，可以改）', f.read), field('意思（詞性＋中文）', f.label), field('說明（可以自己改、自己寫）', f.def, () => speakField(f.def, false)), field('例句（也可以寫動詞變化等）', f.sent, () => speakField(f.sent, true)), act, more, links, src);
   if (!latin) src.textContent = '日文、韓文目前沒有自動辭典，請用下面的連結查，再把意思和說明寫在上面。';
 
   const fillFrom = c => { f.label.value = c.label || (c.pos ? c.pos + ' ' : ''); f.def.value = c.def || ''; dictDirty = true; f.label.focus(); };
   const build = () => {
     // 已經存過的意思（這篇的、別篇的）＋辭典的意思，排好順序
-    const vn = vocabNote(word) || vocabNote(q);
+    const vn = vocabNote(headVal()) || vocabNote(q);
     const vp = vn ? vocabParse(vn) : null;
     const key = art ? art.title.trim().toLowerCase() : '';
     const mine = vp ? vp.senses.find(s => key && s.refs.includes(key)) : null;
@@ -2451,7 +2598,20 @@ async function openDict(q, ctx) {
       if (!(latin && ctx.gloss) || first.saved) f.label.value = first.label || (first.pos ? first.pos + ' ' : '');
       f.def.value = first.def || '';
     }
-    if (vp && vp.reading && !f.read.value) f.read.value = vp.reading;
+    if (vp && vp.reading && !readTouched && (!f.read.value || headDiffers())) f.read.value = vp.reading;
+    // 例句：這篇文章以前存過、改過的例句，優先顯示（不會又被原文蓋回去）
+    if (vp && !sentTouched && !exMatch) {
+      const mineEx = vp.examples.filter(e => key && e.refs.includes(key));
+      const orig = (ctx.sentence || '').trim();
+      let best = mineEx.find(e => e.text === orig) || null;
+      if (!best && mineEx.length) {
+        const bg = s => { const a = Array.from(s.replace(/\s+/g, '')), r = new Set(); for (let i = 0; i < a.length - 1; i++) r.add(a[i] + a[i + 1]); return r; };
+        const ob = bg(orig); let bs = 0;
+        for (const e of mineEx) { const eb = bg(e.text); let inter = 0; eb.forEach(x => { if (ob.has(x)) inter++; }); const sc = inter / Math.max(1, eb.size + ob.size - inter); if (sc > bs) { bs = sc; best = e; } }
+        if (bs < 0.3 && mineEx.length > 1) best = null;
+      }
+      if (best) { exMatch = best; f.sent.value = best.text; }
+    }
     if (mine) { saved = vn; saveB.textContent = '更新生詞本'; status.textContent = '這篇文章裡的「' + word + '」已存過，可以直接修改後按「更新生詞本」。'; }
     else if (vn) { saved = vn; status.textContent = '生詞本裡已經有「' + vn.title + '」，在別篇存過的意思會排在前面。'; }
     const rest = list.slice(1);
@@ -2476,13 +2636,15 @@ async function openDict(q, ctx) {
   if (tok !== dictTok) return;
   if (r.ok) {
     data = r.data;
-    if (data.word && data.word.toLowerCase() !== q.toLowerCase() && !/\s/.test(q)) { word = data.word.toLowerCase(); wEl.textContent = q; ipaEl.textContent = '原形 ' + word + (data.ipa ? '　' + data.ipa : ''); }
-    else { word = /\s/.test(q) ? q.toLowerCase() : (data.word || q).toLowerCase(); ipaEl.textContent = data.ipa || ''; }
+    word = /\s/.test(q) ? q.toLowerCase() : (data.word || q).toLowerCase();
+    ipaEl.textContent = data.ipa || '';
+    if (!headTouched && !ex0) { f.head.value = word; headHow = 'lemma'; headHint.textContent = hintText(); }
     if (!f.read.value && data.ipa) f.read.value = data.ipa;
     src.textContent = '資料來源：' + data.src + (r.cached ? '（已存在本機）' : '') + '。辭典的解釋不看上下文，請自己確認是哪一個意思。';
     status.textContent = '';
   } else {
-    word = /\s/.test(q) ? q.toLowerCase() : q.toLowerCase();
+    word = q.toLowerCase();
+    if (!headTouched && !ex0) { f.head.value = word; headHint.textContent = hintText(); }
     status.textContent = '';
     src.textContent = r.err === 'net' ? '連不上線上辭典（可能沒有網路）。你還是可以自己寫下意思，存進生詞本。' : '辭典裡找不到這個字。可以用下面的連結查，再把意思寫在上面。';
   }
