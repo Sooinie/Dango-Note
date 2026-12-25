@@ -1577,8 +1577,17 @@ function renderList() {
 const listSoon = () => { cancelAnimationFrame(listRaf); listRaf = requestAnimationFrame(renderList); };
 
 function autosize() {
+  // 先縮小再量高度會讓頁面暫時變短、捲動位置被重設（長筆記會跳回上面），所以量完要把捲動位置放回去
+  const keep = [];
+  for (let el = ed.parentElement; el; el = el.parentElement) if (el.scrollTop) keep.push([el, el.scrollTop]);
+  const wx = window.scrollX, wy = window.scrollY;
+  const box = ed.parentElement;
+  if (box) box.style.minHeight = box.offsetHeight + 'px';   // 量的時候外層不變矮，頁面才不會縮短
   ed.style.height = 'auto';
   ed.style.height = (ed.scrollHeight + 2) + 'px';
+  if (box) box.style.minHeight = '';
+  keep.forEach(([el, t]) => { el.scrollTop = t; });
+  if (window.scrollX !== wx || window.scrollY !== wy) window.scrollTo(wx, wy);
 }
 
 function renderMain() {
