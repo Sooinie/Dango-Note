@@ -413,6 +413,7 @@ a.wl.missing { border-bottom-style: dashed; opacity: 0.8; }
 .tbtn { display: block; margin: 0 0 6px auto; font-size: 0.8125rem; padding: 0.2rem 0.7rem; }
 .ts { overflow-x: auto; border-radius: 12px; }
 .reader table { border-collapse: collapse; min-width: 100%; font-size: 0.92em; line-height: 1.65; }
+.reader .ln { display: block; }
 .reader th, .reader td { padding: 0.5em 0.8em; border: 1px solid var(--line); text-align: left; vertical-align: top; min-width: 5em; }
 .reader th { background: var(--surface-2); font-weight: 500; }
 .reader .a-c { text-align: center; }
@@ -665,6 +666,8 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
         <button class="chip tb-sq f-s" type="button" data-act="strike" aria-label="刪除線" title="刪除線（Ctrl+Shift+X）">S</button>
         <button class="chip f-h" type="button" data-menu="hl" aria-haspopup="menu" aria-expanded="false">螢光筆<span class="car" aria-hidden="true"></span></button>
         <span class="tsep" aria-hidden="true"></span>
+        <button class="chip tb-sq" type="button" data-act="outdent" aria-label="取消縮排" title="取消縮排（Shift+Tab）"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h14M9 8h8M9 12h8M3 16h14"/><path d="M6 7.5 3.5 10 6 12.5"/></svg></button>
+        <button class="chip tb-sq" type="button" data-act="indent" aria-label="縮排" title="縮排（Tab）"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h14M9 8h8M9 12h8M3 16h14"/><path d="M3.5 7.5 6 10l-2.5 2.5"/></svg></button>
         <button class="chip" type="button" data-menu="block" aria-haspopup="menu" aria-expanded="false">段落<span class="car" aria-hidden="true"></span></button>
         <button class="chip" type="button" data-menu="ins" aria-haspopup="menu" aria-expanded="false">插入<span class="car" aria-hidden="true"></span></button>
         <span class="tsep" aria-hidden="true"></span>
@@ -1033,7 +1036,16 @@ function render(md, ctx) {
   const para = [];
   let i = 0;
   const flush = () => {
-    if (para.length) { out.push('<p>' + para.map(l => inline(l, ctx)).join('<br>') + '</p>'); para.length = 0; }
+    if (para.length) {
+      if (para.some(l => /^[ \t]/.test(l))) {
+        // 有縮排的段落：每一行各自縮排（兩個空白＝一層，Tab＝一層）
+        out.push('<p class="indented">' + para.map(l => {
+          const d = Math.min(8, Math.floor(l.match(/^[ \t]*/)[0].replace(/\t/g, '  ').length / 2));
+          return '<span class="ln"' + (d ? ' style="margin-left:' + (d * 1.5) + 'em"' : '') + '>' + inline(l.trim(), ctx) + '</span>';
+        }).join('') + '</p>');
+      } else out.push('<p>' + para.map(l => inline(l, ctx)).join('<br>') + '</p>');
+      para.length = 0;
+    }
   };
   const sepRe = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
   const cells = r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
@@ -1848,6 +1860,15 @@ window.addEventListener('hashchange', route);
 const sel = { s: 0, e: 0 };
 const remember = () => { sel.s = ed.selectionStart; sel.e = ed.selectionEnd; };
 ['select', 'keyup', 'click', 'touchend', 'blur', 'input'].forEach(ev => ed.addEventListener(ev, remember));
+let tabEscape = false;   // 按過 Esc，下一次 Tab 就照一般方式移動焦點（鍵盤使用者可以離開編輯框）
+ed.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { tabEscape = true; return; }
+  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) { tabEscape = false; return; }
+  if (tabEscape) { tabEscape = false; return; }
+  e.preventDefault();
+  remember();
+  indentLines(e.shiftKey ? -1 : 1);
+});
 ed.addEventListener('input', () => {
   const n = cur();
   if (!n) return;
@@ -1945,6 +1966,30 @@ function codeBlock() {
   const body = v.slice(s, e);
   put('```\n' + body + '\n```', s, e, 4, 4 + body.length);
 }
+// 縮排：選到的每一行（沒選取就是游標所在那一行）整行往右縮兩個空白；取消縮排就往左退
+function indentLines(dir) {
+  const v = ed.value;
+  const s0 = sel.s, e0 = sel.e;
+  const s = v.lastIndexOf('\n', s0 - 1) + 1;
+  const eEff = e0 > s0 && v[e0 - 1] === '\n' ? e0 - 1 : e0;
+  let e = v.indexOf('\n', eEff);
+  if (e < 0) e = v.length;
+  const lines = v.slice(s, e).split('\n');
+  const delta = [];
+  const out = lines.map(l => {
+    if (dir > 0) { if (!l.trim() && lines.length > 1) { delta.push(0); return l; } delta.push(2); return '  ' + l; }
+    const m = /^(\t| {1,2})/.exec(l);
+    delta.push(m ? -m[1].length : 0);
+    return m ? l.slice(m[1].length) : l;
+  });
+  if (delta.every(d => d === 0)) { ed.focus(); return; }
+  const lineStartNew = k => s + out.slice(0, k).reduce((a, l) => a + l.length + 1, 0);
+  let kEnd = 0, pos = s;
+  lines.forEach((l, k) => { if (eEff >= pos) kEnd = k; pos += l.length + 1; });
+  const ns = Math.max(s, s0 + delta[0]);
+  const ne = Math.max(lineStartNew(kEnd), e0 + delta.slice(0, kEnd + 1).reduce((a, d) => a + d, 0));
+  put(out.join('\n'), s, e, ns - s, ne - s);
+}
 function runAct(act, color) {
   const v = ed.value;
   switch (act) {
@@ -1965,6 +2010,8 @@ function runAct(act, color) {
     case 'note': addNote(); break;
     case 'table': openTable(); break;
     case 'image': $('#imgPick').click(); break;
+    case 'indent': indentLines(1); break;
+    case 'outdent': indentLines(-1); break;
     case 'undo': histGo(-1); break;
     case 'redo': histGo(1); break;
     case 'syntax': openSyntax(); break;
@@ -1980,7 +2027,7 @@ const MENUS = {
   block: [
     { act: 'h2', label: '大標題', hint: '##' }, { act: 'h3', label: '小標題', hint: '###' }, { act: 'h4', label: '更小的標題', hint: '####' },
     { act: 'quote', label: '引用', hint: '>' }, { act: 'ul', label: '項目清單', hint: '-' }, { act: 'ol', label: '編號清單', hint: '1.' },
-    { act: 'task', label: '待辦清單', hint: '- [ ]' }, { act: 'code', label: '程式碼區塊', hint: '```' }, { act: 'hr', label: '分隔線', hint: '---' }
+    { act: 'task', label: '待辦清單', hint: '- [ ]' }, { act: 'indent', label: '縮排', hint: 'Tab' }, { act: 'outdent', label: '取消縮排', hint: 'Shift+Tab' }, { act: 'code', label: '程式碼區塊', hint: '```' }, { act: 'hr', label: '分隔線', hint: '---' }
   ],
   ins: [
     { act: 'link', label: '內部連結', hint: '[[標題]]' }, { act: 'note', label: '註解', hint: '[字]^(註)' },
@@ -2049,7 +2096,7 @@ function openSyntax() {
   ];
   const KEYS = [
     ['粗體、斜體、底線', 'Ctrl+B、Ctrl+I、Ctrl+U'], ['刪除線', 'Ctrl+Shift+X'], ['螢光筆（黃）', 'Ctrl+Shift+H'],
-    ['內部連結', 'Ctrl+K'], ['上一步、下一步', 'Ctrl+Z、Ctrl+Y']
+    ['內部連結', 'Ctrl+K'], ['上一步、下一步', 'Ctrl+Z、Ctrl+Y'], ['整段縮排、取消縮排', 'Tab、Shift+Tab（選到幾行就縮幾行）']
   ];
   openSheet('語法速查', (body, act) => {
     body.append(mk('p', 'muted', '不想記語法，用工具列的按鈕就好。選到文字再按一次同一個格式，會取消它。表格和圖片請用「插入」選單。'));
