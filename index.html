@@ -1100,9 +1100,11 @@ function render(md, ctx) {
       }
       let html = '', depth = -1;
       const stack = [];
+      // 整串清單如果一開始就有縮排（例如在項目下面接一組編號），以第一項的縮排為基準：整串往右移，不會變成「第一項在最左邊、其他項縮進去」
+      const base = items[0].depth;
       for (const it of items) {
-        const d = Math.min(it.depth, depth + 1);
-        if (d > depth) { const tag = it.ordered ? 'ol' : 'ul'; html += '<' + tag + '>'; stack.push(tag); depth = d; }
+        const d = Math.min(Math.max(0, it.depth - base), depth + 1);
+        if (d > depth) { const tag = it.ordered ? 'ol' : 'ul'; html += '<' + tag + (depth < 0 && base > 0 ? ' style="margin-left:' + (Math.min(base, 8) * 1.5) + 'em"' : '') + '>'; stack.push(tag); depth = d; }
         else { html += '</li>'; while (depth > d) { html += '</' + stack.pop() + '></li>'; depth--; } }
         const t = it.text.match(/^\[( |x|X)\]\s+(.*)$/);
         if (t) {
